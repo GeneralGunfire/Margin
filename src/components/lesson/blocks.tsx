@@ -66,7 +66,7 @@ function Definition({ source }: { source: string }) {
     else body.push(raw);
   }
   return (
-    <aside className="def-box my-5 rounded-xl border border-primary/40 border-l-primary bg-primary/10 px-5 py-3">
+    <aside className="def-box my-5 rounded-xl border border-primary/40 bg-primary/10 px-5 py-3">
       <p className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-primary">
         <span>Definition: {title}</span>
         <span className="rounded-full border border-primary/40 px-2 py-0.5 normal-case tracking-normal">Memorise word for word</span>

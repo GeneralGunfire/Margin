@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
-import { ImagePlus, Minus, Plus, Trash2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Check, ImagePlus, Minus, Monitor, Moon, Plus, Sun, Trash2 } from "lucide-react";
+import { ACCENTS, RADII, useAppearance, type AccentKey, type ThemeMode } from "@/lib/appearance";
+import { ReadingPanel } from "@/components/lesson/ReaderSettings";
+import { cn } from "@/lib/utils";
 import { useWeeklyGoal } from "@/lib/prefs";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -42,19 +45,95 @@ async function squareBlob(file: File): Promise<Blob> {
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
-    <section className="border-t border-border pt-7">
-      <div className="mb-4">
-        <h2 className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{title}</h2>
-        {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
-      </div>
-      {children}
+    <section className="border-b border-border pb-8 last:border-b-0">
+      <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+      {sub && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{sub}</p>}
+      <div className="mt-5">{children}</div>
     </section>
+  );
+}
+
+
+const TABS = [
+  { id: "profile", label: "Profile" },
+  { id: "appearance", label: "Appearance" },
+  { id: "study", label: "Study" },
+  { id: "reading", label: "Reading" },
+  { id: "security", label: "Security" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const seg = (on: boolean) =>
+  cn("h-9 flex-1 rounded-lg border px-3 text-xs font-medium transition-colors", on ? "border-transparent bg-foreground text-background" : "border-border hover:bg-secondary");
+const lbl = "mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground";
+
+function AppearanceTab() {
+  const { appearance: a, setAppearance, reset } = useAppearance();
+  const modes: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
+    { id: "dark", label: "Dark", icon: Moon },
+    { id: "light", label: "Light", icon: Sun },
+    { id: "system", label: "System", icon: Monitor },
+  ];
+  return (
+    <div className="space-y-6">
+      <Section title="Theme" sub="Dark is easiest on the eyes at night. System follows your device.">
+        <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Theme">
+          {modes.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" role="radio" aria-checked={a.theme === id} onClick={() => setAppearance({ theme: id })}
+              className={cn("flex flex-col items-center gap-2 rounded-xl border p-4 text-xs font-medium transition-colors", a.theme === id ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border hover:bg-secondary")}>
+              <Icon className="size-5" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Accent colour" sub="Used for buttons, links, progress and the Margin logo.">
+        <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Accent colour">
+          {(Object.keys(ACCENTS) as AccentKey[]).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={a.accent === k} aria-label={ACCENTS[k].label} title={ACCENTS[k].label} onClick={() => setAppearance({ accent: k })}
+              className={cn("grid size-10 place-items-center rounded-full ring-offset-2 ring-offset-background transition-shadow", a.accent === k && "ring-2 ring-foreground")} style={{ background: ACCENTS[k].color, color: ACCENTS[k].on }}>
+              {a.accent === k && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Shape and motion">
+        <div className="grid gap-5">
+          <div>
+            <span className={lbl}>Corners</span>
+            <div className="flex gap-1.5" role="radiogroup" aria-label="Corners">
+              {(Object.keys(RADII) as (keyof typeof RADII)[]).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={a.radius === k} className={seg(a.radius === k)} onClick={() => setAppearance({ radius: k })}>
+                  {k === "sharp" ? "Sharp" : k === "default" ? "Default" : "Round"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1 size-4 accent-primary" checked={!a.motion} onChange={(e) => setAppearance({ motion: !e.target.checked })} />
+          <span>
+            <span className="font-medium">Reduce motion</span>
+            <span className="block text-xs text-muted-foreground">Turns off animations and slide effects.</span>
+          </span>
+        </label>
+      </Section>
+
+      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span>Saved on this device.</span>
+        <button type="button" onClick={reset} className="underline underline-offset-4 hover:text-foreground">Reset appearance</button>
+      </div>
+    </div>
   );
 }
 
 export default function SettingsPage() {
   const { profile, session, subjects, mySubjectIds, setSubjectTicked, refreshProfile, signOut } = useAuth();
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab: TabId = TABS.some((t) => t.id === params.get("tab")) ? (params.get("tab") as TabId) : "profile";
   const [goal, setGoal] = useWeeklyGoal();
   const avatar = useAvatarUrl(profile?.avatar_url);
   const pick = useRef<HTMLInputElement>(null);
@@ -146,10 +225,30 @@ export default function SettingsPage() {
   const shown = pending?.url ?? avatar;
 
   return (
-    <div className="max-w-2xl space-y-8">
-      <PageHead kicker="Settings" title="Your account" sub="Profile, subjects, weekly study goal and security." />
+    <div className="space-y-10">
+      <PageHead kicker="Settings" title="Make Margin yours" sub="Profile, look and feel, study goals, reading and security." />
+      <div className="grid gap-8 lg:grid-cols-[11rem_1fr] lg:gap-12">
+        <div role="tablist" aria-label="Settings sections" aria-orientation="vertical" className="flex gap-1 overflow-x-auto lg:sticky lg:top-8 lg:flex-col lg:self-start">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setParams(t.id === "profile" ? {} : { tab: t.id }, { replace: true })}
+              className={cn("shrink-0 rounded-xl px-4 py-2.5 text-left text-sm transition-colors", tab === t.id ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground")}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="min-w-0 max-w-2xl space-y-8">
       {msg && <Note ok={msg.ok}>{msg.t}</Note>}
 
+      {tab === "appearance" && <AppearanceTab />}
+
+      {tab === "reading" && (
+        <Section title="Reading and display" sub="Background, typeface, text size, spacing and width apply across all of Margin. The Aa button on a lesson changes the same settings.">
+          <ReadingPanel />
+        </Section>
+      )}
+
+      {tab === "profile" && (
+      <>
       <Section title="Profile">
         <form onSubmit={saveProfile} className="space-y-6">
           <div className="flex flex-wrap items-center gap-4">
@@ -216,6 +315,11 @@ export default function SettingsPage() {
         </form>
       </Section>
 
+      </>
+      )}
+
+      {tab === "study" && (
+      <>
       <Section title="Subjects" sub="Unticked subjects are hidden from your Library, Past Papers and Calendar.">
         <ul className="grid gap-x-8 sm:grid-cols-2">
           {subjects.map((s) => (
@@ -243,6 +347,11 @@ export default function SettingsPage() {
         </div>
       </Section>
 
+      </>
+      )}
+
+      {tab === "security" && (
+      <>
       <Section title="Password">
         <form onSubmit={changePw} className="grid max-w-sm gap-3">
           <PasswordInput name="new-password" autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} />
@@ -270,6 +379,10 @@ export default function SettingsPage() {
           </Btn>
         </div>
       </Section>
+      </>
+      )}
+        </div>
+      </div>
     </div>
   );
 }

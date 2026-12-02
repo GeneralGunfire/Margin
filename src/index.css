@@ -1,5 +1,10 @@
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/source-sans-3";
 @import "katex/dist/katex.min.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -51,6 +56,7 @@
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -78,7 +84,9 @@
   * { border-color: var(--border); }
   html { color-scheme: light; }
   html.dark { color-scheme: dark; }
-  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  :where(a, button, [role="button"], summary):focus-visible { outline: 2px solid color-mix(in srgb, var(--ring) 70%, transparent); outline-offset: 2px; border-radius: var(--radius-sm); }
+  ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); line-height: calc(var(--r-lh, 2) * .78); }
 }
 
 /* ---- Entrance: one subtle fade for auth screens; off for reduced motion ---- */
@@ -112,10 +120,11 @@
 @keyframes ui-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+.page-in { animation: ui-rise .22s cubic-bezier(.2, .7, .2, 1) both; }
 .ui-pop { animation: ui-pop .12s ease-out; }
 .ui-fade { animation: ui-fade .15s ease-out; }
 .ui-rise { animation: ui-rise .18s cubic-bezier(.2, .7, .2, 1); }
-@media (prefers-reduced-motion: reduce) { .ui-pop, .ui-fade, .ui-rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-pop, .ui-fade, .ui-rise, .page-in { animation: none; } }
 
 /* Search boxes: hide the browser's own clear button; form controls follow the theme */
 input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; display: none; }
@@ -182,6 +191,9 @@ input:autofill { -webkit-text-fill-color: var(--foreground); box-shadow: 0 0 0 1
 }
 /* ---- Lesson content (Markdown) ---- */
 .prose-lesson { line-height: 1.7; }
+[data-hyphens] main p, [data-hyphens] main li { hyphens: auto; }
+[data-focus] .prose-lesson p:not(:hover):not(:focus-within), [data-focus] .prose-lesson li:not(:hover):not(:focus-within) { opacity: .55; transition: opacity .2s; }
+@media (prefers-reduced-motion: reduce) { [data-focus] .prose-lesson p, [data-focus] .prose-lesson li { transition: none; } }
 .prose-lesson h1 { font-size: 1.75rem; font-weight: 650; margin: 0 0 1rem; }
 .prose-lesson h2 { font-size: 1.35rem; font-weight: 600; margin: 2rem 0 .75rem; }
 .prose-lesson h3 { font-size: 1.1rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
@@ -190,13 +202,13 @@ input:autofill { -webkit-text-fill-color: var(--foreground); box-shadow: 0 0 0 1
 .prose-lesson ol { list-style: decimal; padding-left: 1.5rem; }
 .prose-lesson a { color: var(--primary); text-decoration: underline; }
 .prose-lesson img { max-width: 100%; border-radius: var(--radius); margin: 1rem 0; }
-.prose-lesson blockquote { border-left: 3px solid var(--border); padding-left: 1rem; color: var(--muted-foreground); }
+.prose-lesson blockquote { color: var(--muted-foreground); font-style: italic; }
 .prose-lesson code { background: var(--secondary); padding: .1rem .3rem; border-radius: 4px; font-size: .9em; }
 .prose-lesson table { border-collapse: collapse; margin: 0 0 1rem; display: block; overflow-x: auto; }
 .prose-lesson th, .prose-lesson td { border: 1px solid var(--border); padding: .4rem .75rem; text-align: left; }
 .prose-lesson th { background: var(--secondary); }
 /* Maths: body-sized inline, slightly larger centred display; extra line height stops stacked fractions and exponents colliding. */
-.prose-lesson p, .prose-lesson li, .prose-lesson td, .prose-lesson th { line-height: 2; }
+.prose-lesson p, .prose-lesson li, .prose-lesson td, .prose-lesson th { line-height: var(--r-lh, 2); }
 .prose-lesson .katex { font-size: 1em; }
 .prose-lesson .katex-display { overflow-x: auto; overflow-y: hidden; margin: 1.1em 0; padding: .25em 0; text-align: center; }
 .prose-lesson .katex-display > .katex { font-size: 1.1em; }
@@ -248,3 +260,6 @@ input:autofill { -webkit-text-fill-color: var(--foreground); box-shadow: 0 0 0 1
 /* Formula legend table inside lesson formula boxes: compact, no grid, wraps on mobile */
 .prose-lesson .formula-legend { display: table; width: 100%; margin: 0; }
 .prose-lesson .formula-legend th, .prose-lesson .formula-legend td { border: 0; background: transparent; padding: .3rem .6rem .3rem 0; line-height: 1.35; }
+
+/* "Reduce motion" in Settings turns off animation and transitions app-wide. */
+[data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

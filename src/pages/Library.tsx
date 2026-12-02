@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Flag, Lock, Search } from "lucide-react";
+import { ArrowUpRight, BookCheck, BookOpen, Check, ChevronLeft, ChevronRight, Clock, Flag, Layers, Lock, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { lessonById, lessonMinutes, lessonsForSubject, slugify, subjectTree, type Lesson, type TopicNode } from "@/lib/content";
 import { useProgress } from "@/hooks/useProgress";
 import { Loading } from "@/components/ui/loading";
-import { Meter, PageHead, Quiet } from "@/components/page";
+import { Meter, PageHead, Quiet, Ring, Tile } from "@/components/page";
 import { Btn } from "@/components/ui/btn";
 import type { Progress, Subject } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -75,8 +75,8 @@ export default function Library() {
     const groups = hasSubs ? topic.subtopics : [{ id: "all", title: "", lessons: topic.lessons }];
 
     return (
-      <div>
-        <nav aria-label="Breadcrumb" className="mb-3">
+      <div className="space-y-10">
+        <nav aria-label="Breadcrumb" className="-mb-6">
           <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <li><Link to="/library" className="transition-colors hover:text-foreground">Library</Link></li>
             <li aria-hidden="true"><ChevronRight className="size-3 opacity-60" /></li>
@@ -102,7 +102,7 @@ export default function Library() {
           )}
         </PageHead>
 
-        <div className="mt-6 space-y-8 border-t border-border pt-6">
+        <div className="space-y-8">
           {groups.map((s, si) => {
             const sl = s.lessons.filter((l) => l.status === "live");
             const sd = sl.filter((l) => progress[l.id]?.done).length;
@@ -119,7 +119,7 @@ export default function Library() {
                     </span>
                   </div>
                 )}
-                <ul className="divide-y divide-border border-y border-border">
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card/40">
                   {s.lessons.map((l, i) => <LessonRow key={l.id} l={l} i={i} p={progress[l.id]} />)}
                 </ul>
               </section>
@@ -177,8 +177,8 @@ export default function Library() {
       });
 
   return (
-    <div>
-      <Link to="/library" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+    <div className="space-y-10">
+      <Link to="/library" className="-mb-6 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
         <ChevronLeft className="size-3.5" aria-hidden="true" /> Library
       </Link>
 
@@ -205,16 +205,25 @@ export default function Library() {
         )}
       </PageHead>
 
+      {all.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Tile icon={<Layers className="size-4" />} k="Topics" value={topicCount} note="with lessons" />
+          <Tile icon={<BookCheck className="size-4" />} k="Lessons done" value={done} suffix={`/ ${all.length}`} note={`${Math.round((100 * done) / all.length)}% complete`} tone="primary" />
+          <Tile icon={<Clock className="size-4" />} k="Time left" value={left} note="at a steady read" />
+          <Tile icon={<Flag className="size-4" />} k="Flagged" value={all.filter((l) => progress[l.id]?.flagged).length} note="to revisit" tone="warn" />
+        </div>
+      )}
+
       {tree.length === 0 ? (
         <div className="mt-6 border-t border-border pt-5">
           <Quiet icon={<BookOpen className="size-4" />} title="No lessons yet" note={`Add Markdown files to content/${slug}/ (see the README).`} />
         </div>
       ) : (
-        <div className="mt-6 space-y-10 border-t border-border pt-6">
+        <div className="space-y-10">
           {sections.length > 1 && (
-            <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+            <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {sections.map((s) => (
-                <a key={s.key} href={s.href} className="inline-flex items-baseline gap-1.5 transition-colors hover:text-foreground">
+                <a key={s.key} href={s.href} className="inline-flex items-baseline gap-1.5 rounded-full border border-border px-3 py-1.5 transition-colors hover:bg-secondary hover:text-foreground">
                   <span>{s.label}</span>
                   <span className="text-[11px] tabular-nums opacity-70">{s.done}/{s.total}</span>
                 </a>
@@ -229,7 +238,7 @@ export default function Library() {
               <section key={p.part} id={p.part ? `part-${slugify(p.part)}` : undefined} className="scroll-mt-20">
                 {p.part && (
                   <div className="mb-4 flex items-baseline justify-between gap-3">
-                    <h2 className="text-base font-semibold tracking-tight text-foreground">{p.part}</h2>
+                    <h2 className="text-lg font-semibold tracking-tight text-foreground">{p.part}</h2>
                     <span className="text-xs tabular-nums text-muted-foreground">
                       {partLessons.length ? `${partDone}/${partLessons.length} done` : "Coming soon"}
                     </span>
@@ -249,7 +258,7 @@ export default function Library() {
                             </span>
                           </div>
                         )}
-                        <div className="divide-y divide-border border-y border-border">
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card/40">
                           {tm.topics.map((tp) => (
                             <TopicRow key={tp.id} t={tp} n={numbered.get(tp.id) ?? 0} slug={slug} color={subject.color} progress={progress} />
                           ))}
@@ -307,11 +316,11 @@ function TopicRow({ t, n, slug, color, progress }: { t: TopicNode; n: number; sl
   );
 
   return off ? (
-    <div id={`topic-${t.dir}`} aria-disabled="true" className="flex cursor-not-allowed select-none items-center gap-3.5 py-3 opacity-45">
+    <div id={`topic-${t.dir}`} aria-disabled="true" className="flex cursor-not-allowed select-none items-center gap-3.5 px-4 py-3.5 opacity-45">
       {content}
     </div>
   ) : (
-    <Link id={`topic-${t.dir}`} to={`/library/${slug}/${t.dir}`} className="group flex items-center gap-3.5 py-3 transition-colors hover:bg-secondary/25">
+    <Link id={`topic-${t.dir}`} to={`/library/${slug}/${t.dir}`} className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-secondary/40">
       {content}
     </Link>
   );
@@ -321,7 +330,7 @@ function TopicRow({ t, n, slug, color, progress }: { t: TopicNode; n: number; sl
 function LessonRow({ l, i, p }: { l: Lesson; i: number; p?: Progress }) {
   if (l.status === "stub") {
     return (
-      <li aria-disabled="true" className="flex cursor-not-allowed select-none items-center gap-3.5 py-3 opacity-45">
+      <li aria-disabled="true" className="flex cursor-not-allowed select-none items-center gap-3.5 px-4 py-3.5 opacity-45">
         <span className="grid w-6 shrink-0 place-items-center text-muted-foreground">
           <Lock className="size-3.5" aria-hidden="true" />
         </span>
@@ -332,7 +341,7 @@ function LessonRow({ l, i, p }: { l: Lesson; i: number; p?: Progress }) {
   }
   return (
     <li>
-      <Link to={`/library/${l.id}`} className="group flex items-center gap-3.5 py-3 transition-colors hover:bg-secondary/25">
+      <Link to={`/library/${l.id}`} className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-secondary/40">
         <span className={cn("grid w-6 shrink-0 place-items-center text-xs tabular-nums", p?.done ? "text-primary" : "text-muted-foreground")}>
           {p?.done ? <Check aria-label="Done" className="size-4" strokeWidth={2.25} /> : i + 1}
         </span>
@@ -407,7 +416,7 @@ function SubjectIndex({ subjects, progress, loading }: { subjects: Subject[]; pr
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHead
         kicker="Library"
         title="Your subjects"
@@ -437,7 +446,7 @@ function SubjectIndex({ subjects, progress, loading }: { subjects: Subject[]; pr
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search subjects"
                 aria-label="Search subjects"
-                className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs placeholder:text-muted-foreground transition-colors hover:border-muted-foreground/60 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring"
+                className="h-9 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-xs placeholder:text-muted-foreground transition-colors hover:border-muted-foreground/60 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring"
               />
             </div>
 
@@ -449,10 +458,10 @@ function SubjectIndex({ subjects, progress, loading }: { subjects: Subject[]; pr
                   aria-pressed={filter === f.id}
                   onClick={() => setFilter(f.id)}
                   className={cn(
-                    "rounded-md px-2.5 py-1 text-xs transition-colors",
+                    "rounded-full px-3 py-1 text-xs transition-colors",
                     filter === f.id
-                      ? "bg-secondary font-medium text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "bg-foreground font-medium text-background"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                   )}
                 >
                   {f.label}
@@ -464,7 +473,7 @@ function SubjectIndex({ subjects, progress, loading }: { subjects: Subject[]; pr
           {resume && (
             <Link
               to={`/library/${resume.lesson.id}`}
-              className="group flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3 transition-colors hover:border-foreground/25 hover:bg-secondary/20"
+              className="group flex items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-primary/10"
             >
               <span className="min-w-0">
                 <span className="block text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Continue</span>
@@ -484,54 +493,45 @@ function SubjectIndex({ subjects, progress, loading }: { subjects: Subject[]; pr
               <Quiet icon={<Search className="size-4" />} title="No subjects match" note="Try a different search or filter." />
             </div>
           ) : (
-            <ul className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            <ul className="grid gap-4 sm:grid-cols-2">
               {shown.map(({ s, total, done, topics, pct, flagged, next }) => {
                 const off = total === 0;
                 const inner = (
                   <>
-                    <div className="flex items-center gap-2.5">
-                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: s.color }} />
-                      <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", !off && "text-foreground group-hover:text-primary")}>
-                        {s.name}
-                      </span>
-                      {off ? (
-                        <span className="shrink-0 text-[11px] text-muted-foreground">Coming soon</span>
-                      ) : (
-                        <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-                          <span>{done}/{total}</span>
-                          <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                        </span>
-                      )}
+                    <div className="flex items-center gap-4">
+                      <Ring value={done} max={Math.max(total, 1)} size={52} stroke={5}>
+                        <span className="size-2.5 rounded-full" style={{ background: s.color }} aria-hidden="true" />
+                      </Ring>
+                      <div className="min-w-0 flex-1">
+                        <p className={cn("truncate text-[15px] font-semibold tracking-tight", !off && "text-foreground group-hover:text-primary")}>{s.name}</p>
+                        <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                          {off ? "Lessons are on the way" : `${done} of ${total} lessons · ${topics} ${topics === 1 ? "topic" : "topics"}`}
+                        </p>
+                      </div>
+                      {!off && <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
                     </div>
-
-                    <Meter pct={off ? 0 : pct} color={s.color} className="mt-2" />
-
-                    <p className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
-                      <span className="min-w-0 truncate">
-                        {off
-                          ? "Lessons are on the way"
-                          : next
-                            ? `${topics} ${topics === 1 ? "topic" : "topics"} · Next: ${next.title}`
-                            : `${topics} ${topics === 1 ? "topic" : "topics"} · All done`}
-                      </span>
-                      {flagged > 0 && (
-                        <span className="inline-flex shrink-0 items-center gap-1 text-amber-500 tabular-nums">
-                          <Flag className="size-3" aria-hidden="true" />
-                          {flagged}
-                        </span>
-                      )}
-                    </p>
+                    {!off && (
+                      <p className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+                        <span className="min-w-0 truncate">{next ? <>Next: <span className="text-foreground">{next.title}</span></> : "All done"}</span>
+                        {flagged > 0 && (
+                          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-amber-500">
+                            <Flag className="size-3" aria-hidden="true" />
+                            {flagged}
+                          </span>
+                        )}
+                      </p>
+                    )}
                   </>
                 );
 
                 return (
-                  <li key={s.id} className="border-b border-border pb-4">
+                  <li key={s.id}>
                     {off ? (
-                      <div aria-disabled="true" className="cursor-not-allowed select-none opacity-45">
+                      <div aria-disabled="true" className="cursor-not-allowed select-none rounded-2xl border border-border p-5 opacity-45">
                         {inner}
                       </div>
                     ) : (
-                      <Link to={`/library/${s.slug}`} className="group block">
+                      <Link to={`/library/${s.slug}`} className="group block rounded-2xl border border-border bg-card/40 p-5 transition-colors hover:border-foreground/25 hover:bg-secondary/30">
                         {inner}
                       </Link>
                     )}

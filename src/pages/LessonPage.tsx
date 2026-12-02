@@ -12,12 +12,15 @@ import { Btn } from "@/components/ui/btn";
 import { LessonMarkdown } from "@/components/lesson/blocks";
 import { cn } from "@/lib/utils";
 import type { Progress } from "@/lib/supabase";
+import { ReaderSettings } from "@/components/lesson/ReaderSettings";
+import { useReaderPrefs } from "@/lib/readerPrefs";
 
 export default function LessonPage() {
   const { subject, topic, lesson: lessonSlug } = useParams();
   const { subjects, mySubjects } = useAuth();
   const { progress, update, error } = useProgress();
   const lesson = lessonById(`${subject}/${topic}/${lessonSlug}`);
+  const { prefs } = useReaderPrefs();
   const p = lesson ? progress[lesson.id] : undefined;
   const [note, setNote] = useState("");
   useEffect(() => {
@@ -81,8 +84,8 @@ export default function LessonPage() {
   if (pos > 0 && siblings.length > 1) metaParts.push(`Lesson ${pos} of ${siblings.length}`);
 
   return (
-    <article className="mx-auto w-full max-w-2xl">
-      <ReadProgress />
+    <article style={{ maxWidth: "var(--r-measure)" }} className="mx-auto w-full">
+      {prefs.progress && <ReadProgress />}
 
         <nav aria-label="Breadcrumb" className="mb-3 mt-3">
           <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
@@ -97,7 +100,7 @@ export default function LessonPage() {
 
         <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="min-w-0 flex-1 basis-72">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{lesson.title}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{lesson.title}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               {metaParts.map((part, i) => (
                 <span key={part} className="inline-flex items-center gap-2">
@@ -122,6 +125,7 @@ export default function LessonPage() {
 
           {!isStub && (
             <div className="flex shrink-0 items-center gap-1.5">
+              <ReaderSettings />
               <Btn
                 size="sm"
                 variant={p?.flagged ? "primary" : "ghost"}
@@ -153,7 +157,7 @@ export default function LessonPage() {
           </div>
         )}
 
-        <div className="prose-lesson mt-6 border-t border-border pt-6">
+        <div className={"prose-lesson mt-6 border-t border-border pt-6"}>
           {isStub ? (
             <Quiet icon={<Check className="size-4" />} title="Coming soon" note="This lesson hasn't been written yet." to={base} action="Back to the topic list" />
           ) : (
@@ -162,7 +166,7 @@ export default function LessonPage() {
         </div>
 
         {!isStub && (
-          <section className="mt-12 border-t border-border pt-6">
+          <section className="mt-12 rounded-xl border border-border bg-card/40 p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-medium">{p?.done ? "Lesson completed" : "Finished this lesson?"}</p>
@@ -193,18 +197,18 @@ export default function LessonPage() {
           </section>
         )}
 
-        <nav aria-label="Previous and next lesson" className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-5">
+        <nav aria-label="Previous and next lesson" className="mt-8 grid grid-cols-2 gap-3 border-t border-border pt-6">
           {prev ? (
-            <Link to={`/library/${prev.id}`} className="group flex min-w-0 items-center gap-2 text-left text-muted-foreground transition-colors hover:text-foreground">
+            <Link to={`/library/${prev.id}`} className="group flex min-w-0 items-center gap-2 rounded-xl border border-border p-3.5 text-left text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-secondary/30 hover:text-foreground">
               <ChevronLeft className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block text-[10px] uppercase tracking-[0.08em]">Previous</span>
                 <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">{prev.title}</span>
               </span>
             </Link>
-          ) : <span />}
+          ) : <span className="col-span-1" />}
           {next ? (
-            <Link to={`/library/${next.id}`} className="group flex min-w-0 items-center gap-2 text-right text-muted-foreground transition-colors hover:text-foreground">
+            <Link to={`/library/${next.id}`} className="group col-start-2 flex min-w-0 items-center justify-end gap-2 rounded-xl border border-border p-3.5 text-right text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-secondary/30 hover:text-foreground">
               <span className="min-w-0">
                 <span className="block text-[10px] uppercase tracking-[0.08em]">Next</span>
                 <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">{next.title}</span>
@@ -212,7 +216,7 @@ export default function LessonPage() {
               <ChevronRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           ) : (
-            <Link to={`${base}/${topicDir}`} className="group flex min-w-0 items-center gap-2 text-right text-muted-foreground transition-colors hover:text-foreground">
+            <Link to={`${base}/${topicDir}`} className="group col-start-2 flex min-w-0 items-center justify-end gap-2 rounded-xl border border-border p-3.5 text-right text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-secondary/30 hover:text-foreground">
               <span className="min-w-0">
                 <span className="block text-[10px] uppercase tracking-[0.08em]">End of topic</span>
                 <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">Back to {lesson.topic}</span>
@@ -299,7 +303,7 @@ function ReadProgress() {
     };
   }, []);
   return (
-    <div aria-hidden="true" className="sticky top-14 z-10 h-0.5 rounded-full bg-border/50">
+    <div aria-hidden="true" className="sticky top-14 z-10 h-0.5 md:top-0 rounded-full bg-border/50">
       <div className="h-full rounded-full bg-primary transition-[width] duration-100 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
     </div>
   );

@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import FullCalendar from "@fullcalendar/react";
+import { useRef } from "react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { supabase, type EventRow } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { textOn } from "@/lib/utils";
 import { fromInput, toInput, todayKey } from "@/lib/cal";
 import { relativeDay } from "@/lib/stats";
 import { Btn } from "@/components/ui/btn";
+import { PageHead, SectionHead } from "@/components/page";
 import { Input, Textarea } from "@/components/ui/ui";
-import { PageHead } from "@/components/page";
 import { Select } from "@/components/ui/select";
 import { Dialog } from "@/components/ui/dialog";
 import { DateTimeField } from "@/components/ui/datetime-field";
@@ -41,7 +42,13 @@ export default function CalendarPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  const cal = useRef<FullCalendar>(null);
+  const [title, setTitle] = useState("");
+  const [view, setView] = useState<"dayGridMonth" | "timeGridWeek" | "timeGridDay">("dayGridMonth");
+  const changeView = (v: typeof view) => {
+    setView(v);
+    cal.current?.getApi().changeView(v);
+  };
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("events").select("*").order("starts_at");
@@ -90,8 +97,9 @@ export default function CalendarPage() {
     void load();
   };
 
-  const visible = events.filter((e) => !e.subject_id || !hidden.has(e.subject_id));
+  const visible = useMemo(() => events.filter((e) => !e.subject_id || !hidden.has(e.subject_id)), [events, subjects, mySubjects]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = new Date();
+  const nextExam = visible.find((e) => (e.kind === "exam" || e.kind === "test") && new Date(e.starts_at) >= now);
   const upcoming = visible.filter((e) => new Date(e.ends_at ?? e.starts_at) >= now).slice(0, 6);
 
   const edit = (e: EventRow) =>
@@ -106,19 +114,35 @@ export default function CalendarPage() {
     });
 
   return (
-    <div className="space-y-8">
-      <PageHead kicker="Calendar" title="Your calendar" sub="Exams, tests, study sessions and deadlines. Private to you.">
+    <div className="space-y-10">
+      <PageHead kicker="Calendar" title={title || "Calendar"} sub={nextExam ? `Next ${nextExam.kind}: ${nextExam.title}, ${relativeDay(nextExam.starts_at).toLowerCase()}.` : "Exams, tests, study sessions and deadlines. Private to you."}>
+        <div className="flex items-center gap-1">
+          <Btn size="icon-sm" variant="outline" aria-label="Previous" onClick={() => cal.current?.getApi().prev()}><ChevronLeft aria-hidden="true" /></Btn>
+          <Btn size="sm" variant="outline" onClick={() => cal.current?.getApi().today()}>Today</Btn>
+          <Btn size="icon-sm" variant="outline" aria-label="Next" onClick={() => cal.current?.getApi().next()}><ChevronRight aria-hidden="true" /></Btn>
+        </div>
+        <div className="flex gap-1 rounded-full border border-border p-1" role="group" aria-label="Calendar view">
+          {([["dayGridMonth", "Month"], ["timeGridWeek", "Week"], ["timeGridDay", "Day"]] as const).map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => changeView(v)}
+              className={"rounded-full px-3.5 py-1 text-xs font-medium transition-colors " + (view === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+              {l}
+            </button>
+          ))}
+        </div>
         <Btn size="sm" variant="primary" onClick={() => setDraft(blank(todayKey()))}>
           <Plus aria-hidden="true" /> Add event
         </Btn>
       </PageHead>
 
-      <div className="border-t border-border pt-6">
+      <div className="grid gap-8 xl:grid-cols-[1fr_20rem]">
+      <div className="min-w-0">
         {err && !draft && <Note className="mb-3 mt-0">{err}</Note>}
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
           initialView="dayGridMonth"
-          headerToolbar={{ left: "prev,next today", center: "title", right: narrow ? "" : "dayGridMonth,timeGridWeek" }}
+          headerToolbar={false}
+          datesSet={(a) => setTitle(a.view.title)}
+          ref={cal}
           height="auto"
           firstDay={1}
           events={visible.map((e) => {
@@ -140,26 +164,45 @@ export default function CalendarPage() {
         />
       </div>
 
-      {upcoming.length > 0 && (
-        <section className="border-t border-border pt-6">
-          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Upcoming</h2>
-          <ul className="divide-y divide-border">
-            {upcoming.map((e) => (
-              <li key={e.id} className="first:pt-0">
-                <button type="button" onClick={() => edit(e)} className="group flex w-full items-center gap-3 py-2.5 text-left">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: color(e.subject_id) }} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground group-hover:text-primary">{e.title}</span>
-                  <span className="shrink-0 text-[11px] capitalize text-muted-foreground">{e.kind}</span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                    {relativeDay(e.starts_at)} · {new Date(e.starts_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
-                    {!e.all_day && ` · ${new Date(e.starts_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <aside>
+        {nextExam && (
+          <div className="mb-6 rounded-2xl bg-primary/10 p-4">
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">Next {nextExam.kind}</p>
+            <p className="mt-1 text-sm font-semibold text-foreground">{nextExam.title}</p>
+            <p className="text-xs text-muted-foreground">{relativeDay(nextExam.starts_at)}</p>
+          </div>
+        )}
+        <SectionHead title="Coming up" />
+        {upcoming.length > 0 ? (
+          <ol className="space-y-4">
+            {upcoming.map((e) => {
+              const dt = new Date(e.starts_at);
+              return (
+                <li key={e.id}>
+                  <button type="button" onClick={() => edit(e)} className="group flex w-full items-center gap-3.5 text-left">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-2xl text-center leading-none text-foreground" style={{ background: `color-mix(in srgb, ${color(e.subject_id)} 26%, var(--secondary))` }}>
+                      <span>
+                        <span className="block text-lg font-semibold tabular-nums">{dt.getDate()}</span>
+                        <span className="mt-0.5 block text-[9px] uppercase tracking-wider opacity-70">{dt.toLocaleDateString(undefined, { month: "short" })}</span>
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">{e.title}</span>
+                      <span className="mt-0.5 block truncate text-xs capitalize text-muted-foreground">
+                        {e.kind} · {relativeDay(e.starts_at).toLowerCase()}
+                        {!e.all_day && ` · ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nothing coming up. Click a day to add an event.</p>
+        )}
+      </aside>
+      </div>
 
       <Dialog
         open={!!draft}

@@ -8,6 +8,7 @@ import { FileField } from "@/components/ui/file-field";
 import { Note } from "@/components/ui/note";
 import { Loading } from "@/components/ui/loading";
 import { PageHead, Quiet } from "@/components/page";
+import { Dialog } from "@/components/ui/dialog";
 
 const thisYear = new Date().getFullYear();
 const TERMS = [{ value: "", label: "No term" }, ...[1, 2, 3, 4].map((t) => ({ value: String(t), label: `Term ${t}` }))];
@@ -33,6 +34,7 @@ export default function PastPapers() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  const [toDelete, setToDelete] = useState<Paper | null>(null);
   const [f, setF] = useState({ subject: "", year: "", type: "", term: "", q: "" });
   const [up, setUp] = useState({ file: null as File | null, subject: "", year: String(thisYear - 1), paper: "1", term: "", type: "paper" });
 
@@ -63,6 +65,9 @@ export default function PastPapers() {
     return true;
   });
 
+  const groups = mySubjects
+    .map((sb) => ({ s: sb, items: shown.filter((p) => p.subject_id === sb.id).sort((a, b) => b.year - a.year || a.paper - b.paper) }))
+    .filter((g) => g.items.length > 0);
   const years = [...new Set((papers ?? []).map((p) => p.year))].sort((a, b) => b - a);
   const subjectOptions = mySubjects.map((s) => ({ value: String(s.id), label: s.name }));
   const hasFilters = !!(f.subject || f.year || f.type || f.term || f.q);
@@ -76,7 +81,7 @@ export default function PastPapers() {
   };
 
   const remove = async (p: Paper) => {
-    if (!confirm("Delete this paper?")) return;
+    setToDelete(null);
     await supabase.storage.from("papers").remove([p.file_path]);
     const { error } = await supabase.from("past_papers").delete().eq("id", p.id);
     if (error) setErr(error.message);
@@ -116,8 +121,8 @@ export default function PastPapers() {
   };
 
   return (
-    <div className="space-y-8">
-      <PageHead kicker="Past papers" title="Papers and memos" sub="Shared privately between you. Upload PDFs or filter by subject and year.">
+    <div className="space-y-10">
+      <PageHead kicker="Past papers" title="Papers and memos" sub={papers ? `${shown.length} of ${papers.filter((p) => myIds.has(p.subject_id)).length} shown. Shared privately between you.` : "Shared privately between you."}>
         <Btn size="sm" variant={showUpload ? "secondary" : "primary"} onClick={() => setShowUpload((v) => !v)} aria-expanded={showUpload}>
           {showUpload ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
           {showUpload ? "Close" : "Upload paper"}
@@ -177,7 +182,26 @@ export default function PastPapers() {
 
       {!showUpload && err && <Note>{err}</Note>}
 
-      <section className="space-y-5 border-t border-border pt-5">
+      <Dialog
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        title="Delete this paper?"
+        size="sm"
+        footer={
+          <>
+            <Btn variant="ghost" onClick={() => setToDelete(null)}>Cancel</Btn>
+            <Btn variant="destructive" onClick={() => toDelete && remove(toDelete)}>
+              <Trash2 aria-hidden="true" /> Delete
+            </Btn>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          {toDelete ? `${subj(toDelete.subject_id)?.name} ${toDelete.year}, paper ${toDelete.paper}` : ""} will be removed for everyone. This can't be undone.
+        </p>
+      </Dialog>
+
+      <section className="space-y-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative min-w-52 flex-1 sm:max-w-xs">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -218,7 +242,7 @@ export default function PastPapers() {
         {papers === null ? (
           <Loading variant="rows" rows={4} />
         ) : shown.length === 0 ? (
-          <div className="border-t border-border pt-6">
+          <div className="pt-2">
             <Quiet
               icon={<FileText className="size-4" />}
               title={papers.length ? "No papers match" : "No papers yet"}
@@ -226,39 +250,45 @@ export default function PastPapers() {
             />
           </div>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
-            {shown.map((p) => {
-              const s = subj(p.subject_id);
-              return (
-                <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: s?.color }} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {s?.name} {p.year} · Paper {p.paper}
-                      {p.term ? ` · Term ${p.term}` : ""}
-                      <span className="font-normal text-muted-foreground"> · {p.type === "memo" ? "Memo" : "Paper"}</span>
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                      {people[p.uploaded_by]?.display_name || "Unknown"} · {new Date(p.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Btn size="sm" variant="ghost" onClick={() => open(p, false)}>
-                      <Eye aria-hidden="true" /> View
-                    </Btn>
-                    <Btn size="sm" variant="ghost" onClick={() => open(p, true)}>
-                      <Download aria-hidden="true" /> Download
-                    </Btn>
-                    {p.uploaded_by === uid && (
-                      <Btn variant="destructive" size="icon-sm" onClick={() => remove(p)} aria-label="Delete paper">
-                        <Trash2 aria-hidden="true" />
-                      </Btn>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="space-y-10">
+            {groups.map(({ s, items }) => (
+              <section key={s?.id ?? "x"} aria-label={s?.name}>
+                <h2 className="mb-1 flex items-center gap-3 text-lg font-semibold tracking-tight">
+                  <span className="grid size-8 place-items-center rounded-lg text-xs font-bold" style={{ background: `color-mix(in srgb, ${s?.color ?? "#888"} 24%, transparent)`, color: s?.color }}>{(s?.name ?? "?").slice(0, 1)}</span>
+                  {s?.name}
+                  <span className="text-xs font-normal text-muted-foreground">{items.length} {items.length === 1 ? "file" : "files"}</span>
+                </h2>
+                <table className="w-full text-sm">
+                  <thead className="sr-only"><tr><th>Year</th><th>Paper</th><th>Type</th><th>Uploaded by</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    {items.map((p) => (
+                      <tr key={p.id} className="group border-b border-border transition-colors hover:bg-secondary/30">
+                        <td className="w-16 py-3.5 pr-3 font-semibold tabular-nums text-foreground">{p.year}</td>
+                        <td className="py-3.5 pr-3 text-foreground">
+                          Paper {p.paper}{p.term ? <span className="text-muted-foreground"> · Term {p.term}</span> : null}
+                        </td>
+                        <td className="hidden py-3.5 pr-3 sm:table-cell">
+                          <span className={"rounded-full px-2.5 py-0.5 text-[11px] font-medium " + (p.type === "memo" ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground")}>{p.type === "memo" ? "Memo" : "Paper"}</span>
+                        </td>
+                        <td className="hidden py-3.5 pr-3 text-xs text-muted-foreground md:table-cell">
+                          {people[p.uploaded_by]?.display_name || "Unknown"} · {new Date(p.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="py-2 text-right">
+                          <span className="inline-flex items-center gap-0.5">
+                            <Btn size="sm" variant="ghost" onClick={() => open(p, false)}><Eye aria-hidden="true" /> <span className="hidden sm:inline">View</span></Btn>
+                            <Btn size="sm" variant="ghost" onClick={() => open(p, true)} aria-label="Download"><Download aria-hidden="true" /></Btn>
+                            {p.uploaded_by === uid && (
+                              <Btn variant="destructive" size="icon-sm" onClick={() => setToDelete(p)} aria-label="Delete paper"><Trash2 aria-hidden="true" /></Btn>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ))}
+          </div>
         )}
       </section>
     </div>

@@ -1,7 +1,8 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./index.css";
+import "@/lib/appearance";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase";
 import Splash from "@/components/Splash";
@@ -9,12 +10,12 @@ import Layout from "@/components/Layout";
 import Login from "@/pages/Login";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
-import Dashboard from "@/pages/Dashboard";
-import CalendarPage from "@/pages/CalendarPage";
-import Library from "@/pages/Library";
-import LessonPage from "@/pages/LessonPage";
-import PastPapers from "@/pages/PastPapers";
-import SettingsPage from "@/pages/SettingsPage";
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const CalendarPage = lazy(() => import("@/pages/CalendarPage"));
+const Library = lazy(() => import("@/pages/Library"));
+const LessonPage = lazy(() => import("@/pages/LessonPage"));
+const PastPapers = lazy(() => import("@/pages/PastPapers"));
+const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 
 function Protected() {
   const { session, loading, sessionExpired } = useAuth();
@@ -62,7 +63,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <Suspense fallback={<Splash />}>
+          <App />
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
