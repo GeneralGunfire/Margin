@@ -5,6 +5,7 @@ import { Wordmark, WordmarkShort } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
 import { useAvatarUrl } from "@/hooks/useAvatarUrl";
 import { cn } from "@/lib/utils";
+import ReadAloud from "@/components/ReadAloud";
 
 const RAIL = "margin_sidebar_open";
 
@@ -167,6 +168,8 @@ export default function Layout() {
           </aside>
         </div>
       )}
+
+      <ReadAloud />
 
       {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col">

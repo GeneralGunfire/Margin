@@ -15,9 +15,9 @@ insert into public.topics (id, subject_id, title, part, sort) values ('afrikaans
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('afrikaans-fal/woordsoorte-spelling-en-betekenis', (select id from public.subjects where slug = 'afrikaans-fal'), 'Woordsoorte, spelling en betekenisleer', 'Vraestel 1 · Taal in konteks', 7)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/01-influences-on-business-environments', (select id from public.subjects where slug = 'business-studies'), 'Influences on the business environments', null, 8)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/01-influences-on-business-environments', (select id from public.subjects where slug = 'business-studies'), 'Influences on business environments', null, 8)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/02-challenges-of-business-environments', (select id from public.subjects where slug = 'business-studies'), 'Challenges of the business environments', null, 9)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/02-challenges-of-business-environments', (select id from public.subjects where slug = 'business-studies'), 'Challenges of the business environment', null, 9)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/03-adapting-to-challenges', (select id from public.subjects where slug = 'business-studies'), 'Adapting to challenges of the business environments', null, 10)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
@@ -25,17 +25,17 @@ insert into public.topics (id, subject_id, title, part, sort) values ('business-
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/05-business-sectors', (select id from public.subjects where slug = 'business-studies'), 'Business sectors', null, 12)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/06-company-vs-other-ownership', (select id from public.subjects where slug = 'business-studies'), 'Company vs other forms of ownership', null, 13)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/06-company-vs-other-ownership', (select id from public.subjects where slug = 'business-studies'), 'Benefit of a company over other forms of ownership', null, 13)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/07-avenues-of-acquiring-a-business', (select id from public.subjects where slug = 'business-studies'), 'Avenues of acquiring a business', null, 14)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/08-creative-thinking-and-problem-solving', (select id from public.subjects where slug = 'business-studies'), 'Creative thinking and problem solving', null, 15)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/09-stress-crisis-and-change-management', (select id from public.subjects where slug = 'business-studies'), 'Stress, crisis and change management', null, 16)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/09-stress-crisis-and-change-management', (select id from public.subjects where slug = 'business-studies'), 'Stress and crisis management', null, 16)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/10-business-plan-to-action-plan', (select id from public.subjects where slug = 'business-studies'), 'Transforming a business plan into an action plan', null, 17)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/10-business-plan-to-action-plan', (select id from public.subjects where slug = 'business-studies'), 'Transformation of a business plan into an action plan', null, 17)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/11-starting-a-business-venture', (select id from public.subjects where slug = 'business-studies'), 'Starting a business venture', null, 18)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/11-starting-a-business-venture', (select id from public.subjects where slug = 'business-studies'), 'Setting up/starting a business', null, 18)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/12-professionalism-and-ethics', (select id from public.subjects where slug = 'business-studies'), 'Professionalism and ethics', null, 19)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
@@ -43,7 +43,7 @@ insert into public.topics (id, subject_id, title, part, sort) values ('business-
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/14-entrepreneurial-qualities-and-success', (select id from public.subjects where slug = 'business-studies'), 'Entrepreneurial qualities and success factors', null, 21)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
-insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/15-citizenship-roles-and-responsibilities', (select id from public.subjects where slug = 'business-studies'), 'Citizenship roles and responsibilities', null, 22)
+insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/15-citizenship-roles-and-responsibilities', (select id from public.subjects where slug = 'business-studies'), 'Citizenship role and responsibilities', null, 22)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
 insert into public.topics (id, subject_id, title, part, sort) values ('business-studies/16-marketing-function', (select id from public.subjects where slug = 'business-studies'), 'Marketing function', null, 23)
   on conflict (id) do update set subject_id = excluded.subject_id, title = excluded.title, part = excluded.part, sort = excluded.sort;
@@ -215,55 +215,43 @@ insert into public.lessons (id, topic_id, title, sort) values ('afrikaans-fal/wo
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
 insert into public.lessons (id, topic_id, title, sort) values ('afrikaans-fal/woordsoorte-spelling-en-betekenis/spelreels-skryftekens-en-leestekens', 'afrikaans-fal/woordsoorte-spelling-en-betekenis', 'Spelreëls, skryftekens, leestekens en samestellings', 321)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/01-influences-on-business-environments/control-and-macro-involvement', 'business-studies/01-influences-on-business-environments', 'Control levels across micro, market and macro environments', 101)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/01-influences-on-business-environments/influences-on-business-environments', 'business-studies/01-influences-on-business-environments', 'Influences on business environments', 101)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/02-challenges-of-business-environments/micro-market-and-macro-challenges', 'business-studies/02-challenges-of-business-environments', 'Challenges of the micro, market and macro environments', 201)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/02-challenges-of-business-environments/challenges-of-the-business-environment', 'business-studies/02-challenges-of-business-environments', 'Challenges of the business environment', 201)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/03-adapting-to-challenges/strategic-responses-and-lobbying', 'business-studies/03-adapting-to-challenges', 'Adapting to challenges of the business environments', 301)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/03-adapting-to-challenges/adapting-to-challenges-of-the-business-environments', 'business-studies/03-adapting-to-challenges', 'Adapting to challenges of the business environments', 301)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/04-contemporary-socio-economic-issues/industrial-relations-strikes-and-unions', 'business-studies/04-contemporary-socio-economic-issues', 'Industrial relations, strikes, lockouts and trade unions', 402)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/04-contemporary-socio-economic-issues/contemporary-socio-economic-issues', 'business-studies/04-contemporary-socio-economic-issues', 'Contemporary socio-economic issues', 401)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/04-contemporary-socio-economic-issues/socio-economic-issues-and-intellectual-property', 'business-studies/04-contemporary-socio-economic-issues', 'Contemporary socio-economic issues and intellectual property', 401)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/05-business-sectors/business-sectors', 'business-studies/05-business-sectors', 'Business sectors', 501)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/05-business-sectors/links-between-primary-secondary-and-tertiary', 'business-studies/05-business-sectors', 'Business sectors and links between primary, secondary and tertiary firms', 501)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/06-company-vs-other-ownership/benefit-of-a-company-over-other-forms-of-ownership', 'business-studies/06-company-vs-other-ownership', 'Benefit of a company over other forms of ownership', 601)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/06-company-vs-other-ownership/forms-of-ownership-and-company-benefits', 'business-studies/06-company-vs-other-ownership', 'Benefits of a company over other forms of ownership', 601)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/07-avenues-of-acquiring-a-business/avenues-of-acquiring-a-business', 'business-studies/07-avenues-of-acquiring-a-business', 'Avenues of acquiring a business', 701)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/06-company-vs-other-ownership/legal-formation-of-a-company', 'business-studies/06-company-vs-other-ownership', 'Legal formation of a company: MOI, name, incorporation and prospectus', 602)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/08-creative-thinking-and-problem-solving/creative-thinking-and-problem-solving', 'business-studies/08-creative-thinking-and-problem-solving', 'Creative thinking and problem solving', 801)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/07-avenues-of-acquiring-a-business/franchising-outsourcing-and-leasing', 'business-studies/07-avenues-of-acquiring-a-business', 'Avenues of acquiring a business: franchising, outsourcing and leasing', 701)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/09-stress-crisis-and-change-management/stress-and-crisis-management', 'business-studies/09-stress-crisis-and-change-management', 'Stress and crisis management', 901)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/08-creative-thinking-and-problem-solving/creative-thinking-and-idea-generation', 'business-studies/08-creative-thinking-and-problem-solving', 'Creative thinking and problem-solving in business', 801)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/10-business-plan-to-action-plan/transformation-of-a-business-plan-into-an-action-plan', 'business-studies/10-business-plan-to-action-plan', 'Transformation of a business plan into an action plan', 1001)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/09-stress-crisis-and-change-management/managing-stress-crisis-and-workplace-change', 'business-studies/09-stress-crisis-and-change-management', 'Stress, crisis and change management in the workplace', 901)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/11-starting-a-business-venture/setting-up-starting-a-business', 'business-studies/11-starting-a-business-venture', 'Setting up/starting a business', 1101)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/10-business-plan-to-action-plan/gantt-charts-wbs-and-project-planning', 'business-studies/10-business-plan-to-action-plan', 'Transforming a business plan into an action plan (Gantt charts and WBS)', 1001)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/12-professionalism-and-ethics/professionalism-and-ethics', 'business-studies/12-professionalism-and-ethics', 'Professionalism and ethics', 1201)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/11-starting-a-business-venture/funding-equity-vs-debt-and-launch', 'business-studies/11-starting-a-business-venture', 'Starting a business venture and acquiring funding (equity vs debt)', 1101)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/13-presentation-of-business-information/presentation-of-business-information', 'business-studies/13-presentation-of-business-information', 'Presentation of business information', 1301)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/12-professionalism-and-ethics/ethics-professionalism-and-king-code', 'business-studies/12-professionalism-and-ethics', 'Professionalism, ethics and King Code governance in business', 1201)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/14-entrepreneurial-qualities-and-success/entrepreneurial-qualities-and-success-factors', 'business-studies/14-entrepreneurial-qualities-and-success', 'Entrepreneurial qualities and success factors', 1401)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/13-presentation-of-business-information/verbal-nonverbal-visuals-and-feedback', 'business-studies/13-presentation-of-business-information', 'Presenting business information: verbal, non-verbal, visuals and Q&A', 1301)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/15-citizenship-roles-and-responsibilities/citizenship-role-and-responsibilities', 'business-studies/15-citizenship-roles-and-responsibilities', 'Citizenship role and responsibilities', 1501)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/14-entrepreneurial-qualities-and-success/assessing-entrepreneurial-qualities-and-ventures', 'business-studies/14-entrepreneurial-qualities-and-success', 'Entrepreneurial qualities and critical venture assessment', 1401)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/16-marketing-function/marketing-function', 'business-studies/16-marketing-function', 'Marketing function', 1601)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/15-citizenship-roles-and-responsibilities/corporate-citizenship-ngos-and-cbos', 'business-studies/15-citizenship-roles-and-responsibilities', 'Citizenship roles, businesses, civil society, NGOs and CBOs', 1501)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/17-production-function/production-function', 'business-studies/17-production-function', 'Production function', 1701)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/16-marketing-function/distribution-and-marketing-communication-policy', 'business-studies/16-marketing-function', 'Distribution policy and marketing communication policy', 1602)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/18-team-dynamics-and-conflict-management/team-dynamics-and-conflict-management', 'business-studies/18-team-dynamics-and-conflict-management', 'Team dynamics and conflict management', 1801)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/16-marketing-function/formal-informal-technology-and-foreign-marketing', 'business-studies/16-marketing-function', 'Formal vs informal marketing, technology, imports/exports and foreign marketing', 1603)
-  on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/16-marketing-function/marketing-activities-product-and-pricing-policy', 'business-studies/16-marketing-function', 'Marketing activities, product policy and pricing policy', 1601)
-  on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/17-production-function/production-systems-planning-and-control', 'business-studies/17-production-function', 'Production systems, production planning and production control', 1701)
-  on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/17-production-function/safety-quality-control-and-production-costs', 'business-studies/17-production-function', 'Workplace safety (OHS Act), quality control and production costs', 1702)
-  on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/18-team-dynamics-and-conflict-management/team-stages-theories-and-conflict-resolution', 'business-studies/18-team-dynamics-and-conflict-management', 'Team dynamics, stages of team development and conflict management', 1801)
-  on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/19-human-resources-function/hr-activities-recruitment-induction-and-benefits', 'business-studies/19-human-resources-function', 'HR activities: recruitment, selection, interviewing, induction and benefits', 1901)
-  on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
-insert into public.lessons (id, topic_id, title, sort) values ('business-studies/19-human-resources-function/labour-legislation-lra-bcea-eea-coida', 'business-studies/19-human-resources-function', 'Labour legislation in HR: LRA, BCEA, EEA and COIDA', 1902)
+insert into public.lessons (id, topic_id, title, sort) values ('business-studies/19-human-resources-function/introduction-to-human-resources', 'business-studies/19-human-resources-function', 'Introduction to Human Resources', 1901)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;
 insert into public.lessons (id, topic_id, title, sort) values ('english-hl/comprehension-and-reading/inference-tone-and-bias', 'english-hl/comprehension-and-reading', 'Inference, tone, mood, intention, fact vs opinion and bias', 112)
   on conflict (id) do update set topic_id = excluded.topic_id, title = excluded.title, sort = excluded.sort;

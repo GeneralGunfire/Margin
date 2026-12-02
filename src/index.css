@@ -263,3 +263,6 @@ input:autofill { -webkit-text-fill-color: var(--foreground); box-shadow: 0 0 0 1
 
 /* "Reduce motion" in Settings turns off animation and transitions app-wide. */
 [data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+
+/* Read aloud: the block being read is softly highlighted. */
+.tts-active { background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: 0 0 0 .45rem color-mix(in srgb, var(--primary) 14%, transparent); border-radius: .35rem; transition: background-color .2s, box-shadow .2s; }
