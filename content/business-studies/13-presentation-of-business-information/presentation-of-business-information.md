@@ -11,12 +11,47 @@ pages: []
 
 ## Content
 
-Accurate and concise verbal and non-verbal presentation of a variety of business-related information (including graphs); respond professionally to questions and feedback
+### Presentation and validation of business-related information in verbal and non-verbal format (recap)
 
-- Presentation and validation (support) of business-related information in verbal and non-verbal format (including tables, graphs, diagrams and illustrations); posters and handouts (recap)
-- Design and layout of the presentation using different visual aids (e.g. show how to prepare/set out transparencies/slides, posters and handouts) (recap)
-- Written information - reports, business plans, business information and analysis, e.g. steps in report-writing, composing a flyer, etc.
-- Responding in a non-aggressive and professional manner to questions about work and presentations, e.g. answer all questions, make notes, do not argue, apologise for errors, etc.
+Business information must be **accurate, concise and clear** so the audience can understand and act on it. **Validation** means supporting your information with evidence (sources, data, examples).
+
+- **Verbal**: spoken presentations, meetings, phone calls. Use a clear voice, simple language, a logical order (introduction, body, conclusion) and eye contact.
+- **Non-verbal**: body language (posture, gestures, facial expression), and **visual** information such as **tables, graphs, diagrams, illustrations, posters and handouts**.
+
+| Format | Best used for |
+| :--- | :--- |
+| **Table** | Exact figures |
+| **Bar graph** | Comparing amounts |
+| **Line graph** | Trends over time |
+| **Pie chart** | Parts of a whole (percentages) |
+| **Diagram / flow chart** | Processes and structures |
+| **Poster** | Attracting attention and summarising |
+| **Handout** | Giving details for the audience to keep |
+
+### Design and layout of the presentation using different visual aids (recap)
+
+- **Slides/transparencies**: one idea per slide, large readable font (24pt or bigger), few words (bullets), contrasting colours, relevant pictures, a title and a summary.
+- **Posters**: bold title, clear headings, short text, eye-catching graphics, logical flow, contact details.
+- **Handouts**: neat, organised, with headings and key facts.
+
+Check spelling and practise beforehand; keep to the time.
+
+### Written information: reports, business plans, business information and analysis
+
+**Steps in report-writing**: 1) decide the purpose and audience; 2) gather information; 3) plan and organise; 4) write the draft (title, introduction, body, conclusion, recommendations); 5) edit and proofread; 6) present and, if needed, add references and appendices.
+
+**Composing a flyer**: attention-grabbing headline; short, persuasive message; clear picture or logo; key details (product, price, date, place); **contact information** and a call to action.
+
+**Business plans and analysis**: use headings, numbers and graphs to analyse information (for example sales trends) and draw conclusions.
+
+### Responding to questions and feedback professionally
+
+- **Listen** carefully and **answer all questions**.
+- **Make notes** of questions and feedback.
+- Stay **calm and polite**; **do not argue** or be defensive.
+- **Apologise for errors** and correct them.
+- Admit when you do not know, and promise to find out.
+- **Thank** the person for the feedback and use it to improve.
 
 ## Recommended resources
 
