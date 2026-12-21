@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Download, Eye, FileText, Plus, Search, Trash2, X } from "lucide-react";
-import { supabase, type Paper, type Profile } from "@/lib/supabase";
+import * as store from "@/lib/store";
+import type { Paper, Profile } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Btn } from "@/components/ui/btn";
 import { Select } from "@/components/ui/select";
@@ -11,6 +12,7 @@ import { PageHead, Quiet } from "@/components/page";
 import { Dialog } from "@/components/ui/dialog";
 
 const thisYear = new Date().getFullYear();
+const MAX_PDF_BYTES = 30 * 1024 * 1024;
 const TERMS = [{ value: "", label: "No term" }, ...[1, 2, 3, 4].map((t) => ({ value: String(t), label: `Term ${t}` }))];
 const TYPES = [
   { value: "paper", label: "Paper" },
@@ -27,8 +29,8 @@ function Labelled({ label, htmlFor, children }: { label: string; htmlFor?: strin
 }
 
 export default function PastPapers() {
-  const { mySubjects, subjects, session } = useAuth();
-  const uid = session!.user.id;
+  const { mySubjects, subjects, profile } = useAuth();
+  const uid = profile!.id;
   const [papers, setPapers] = useState<Paper[] | null>(null);
   const [people, setPeople] = useState<Record<string, Profile>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -39,15 +41,13 @@ export default function PastPapers() {
   const [up, setUp] = useState({ file: null as File | null, subject: "", year: String(thisYear - 1), paper: "1", term: "", type: "paper" });
 
   const load = useCallback(async () => {
-    const [p, pr] = await Promise.all([
-      supabase.from("past_papers").select("*").order("created_at", { ascending: false }),
-      supabase.from("profiles").select("*"),
-    ]);
-    if (p.error) setErr(p.error.message);
-    setPapers((p.data as Paper[]) ?? []);
-    setPeople(Object.fromEntries(((pr.data as Profile[]) ?? []).map((x) => [x.id, x])));
+    setPapers(await store.listPapers());
+    setPeople(Object.fromEntries((await store.listProfiles()).map((x) => [x.id, x])));
   }, []);
-  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    void load();
+    return store.subscribe(() => void load());
+  }, [load]);
 
   const subj = (id: number) => subjects.find((s) => s.id === id);
   const myIds = useMemo(() => new Set(mySubjects.map((s) => s.id)), [mySubjects]);
@@ -73,19 +73,34 @@ export default function PastPapers() {
   const hasFilters = !!(f.subject || f.year || f.type || f.term || f.q);
 
   const open = async (p: Paper, download: boolean) => {
-    const { data, error } = await supabase.storage
-      .from("papers")
-      .createSignedUrl(p.file_path, 300, download ? { download: p.title ?? true } : undefined);
-    if (error || !data) return setErr(error?.message ?? "Could not create link");
-    window.open(data.signedUrl, "_blank", "noopener");
+    setErr(null);
+    // Open the tab while the click is still "live", or the browser blocks it.
+    const tab = download ? null : window.open("", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const url = URL.createObjectURL(await store.paperFile(p));
+      if (tab) tab.location.href = url;
+      else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = p.title ?? "paper.pdf";
+        a.click();
+      }
+      // A viewer tab needs the URL for a while; a download only needs it to start.
+      setTimeout(() => URL.revokeObjectURL(url), tab ? 60_000 : 1_000);
+    } catch (e) {
+      tab?.close();
+      setErr((e as Error).message);
+    }
   };
 
   const remove = async (p: Paper) => {
     setToDelete(null);
-    await supabase.storage.from("papers").remove([p.file_path]);
-    const { error } = await supabase.from("past_papers").delete().eq("id", p.id);
-    if (error) setErr(error.message);
-    void load();
+    try {
+      await store.deletePaper(uid, p.id);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   };
 
   const upload = async (e: FormEvent) => {
@@ -93,31 +108,29 @@ export default function PastPapers() {
     setErr(null);
     if (!up.file) return setErr("Choose a PDF to upload.");
     if (up.file.type !== "application/pdf") return setErr("That file isn't a PDF.");
+    if (up.file.size > MAX_PDF_BYTES) return setErr("That PDF is larger than 30 MB.");
     if (!up.subject) return setErr("Choose a subject.");
     setBusy(true);
-    const path = `${uid}/${crypto.randomUUID()}.pdf`;
-    const put = await supabase.storage.from("papers").upload(path, up.file, { contentType: "application/pdf" });
-    if (put.error) {
+    try {
+      await store.addPaper(
+        uid,
+        {
+          title: up.file.name,
+          subject_id: Number(up.subject),
+          year: Number(up.year),
+          paper: Number(up.paper),
+          term: up.term ? Number(up.term) : null,
+          type: up.type as Paper["type"],
+        },
+        up.file,
+      );
+      setUp({ ...up, file: null });
+      setShowUpload(false);
+    } catch (error) {
+      setErr((error as Error).message);
+    } finally {
       setBusy(false);
-      return setErr(put.error.message);
     }
-    const { error } = await supabase.from("past_papers").insert({
-      file_path: path,
-      title: up.file.name,
-      subject_id: Number(up.subject),
-      year: Number(up.year),
-      paper: Number(up.paper),
-      term: up.term ? Number(up.term) : null,
-      type: up.type,
-    });
-    setBusy(false);
-    if (error) {
-      await supabase.storage.from("papers").remove([path]);
-      return setErr(error.message);
-    }
-    setUp({ ...up, file: null });
-    setShowUpload(false);
-    void load();
   };
 
   return (

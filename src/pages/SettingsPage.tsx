@@ -5,43 +5,14 @@ import { ACCENTS, RADII, useAppearance, type AccentKey, type ThemeMode } from "@
 import { ReadingPanel } from "@/components/lesson/ReaderSettings";
 import { cn } from "@/lib/utils";
 import { useWeeklyGoal } from "@/lib/prefs";
-import { supabase } from "@/lib/supabase";
+import * as store from "@/lib/store";
+import { AVATAR_ACCEPT, avatarDataUrl } from "@/lib/avatar";
 import { useAuth } from "@/lib/auth";
-import { useAvatarUrl } from "@/hooks/useAvatarUrl";
 import { Btn } from "@/components/ui/btn";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Note } from "@/components/ui/note";
 import { SubjectTag } from "@/components/ui/ui";
 import { PageHead } from "@/components/page";
-import PasswordInput from "@/components/auth/PasswordInput";
-
-const TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_BYTES = 2 * 1024 * 1024;
-const SIZE = 256;
-
-/** Centre-crop to a square and shrink to 256 px in the browser before anything is uploaded. */
-async function squareBlob(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, no) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = () => no(new Error("That file could not be read as a picture."));
-      i.src = url;
-    });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const c = document.createElement("canvas");
-    c.width = SIZE;
-    c.height = SIZE;
-    const g = c.getContext("2d");
-    if (!g) throw new Error("This browser cannot resize pictures.");
-    g.imageSmoothingQuality = "high";
-    g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
-    return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("Could not prepare the picture."))), "image/jpeg", 0.9));
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -59,7 +30,7 @@ const TABS = [
   { id: "appearance", label: "Appearance" },
   { id: "study", label: "Study" },
   { id: "reading", label: "Reading" },
-  { id: "security", label: "Security" },
+  { id: "account", label: "Account" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -130,28 +101,22 @@ function AppearanceTab() {
 }
 
 export default function SettingsPage() {
-  const { profile, session, subjects, mySubjectIds, setSubjectTicked, refreshProfile, signOut } = useAuth();
+  const { profile, profiles, subjects, mySubjectIds, setSubjectTicked, switchProfile, signOut } = useAuth();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab: TabId = TABS.some((t) => t.id === params.get("tab")) ? (params.get("tab") as TabId) : "profile";
   const [goal, setGoal] = useWeeklyGoal();
-  const avatar = useAvatarUrl(profile?.avatar_url);
   const pick = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
-  const [pending, setPending] = useState<{ blob: Blob; url: string } | null>(null);
-  const [busy, setBusy] = useState<"profile" | "password" | null>(null);
-  const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
 
   useEffect(() => {
     setName(profile?.display_name ?? "");
     setTag(profile?.public_tag ?? "");
-  }, [profile]);
-  useEffect(() => () => {
-    if (pending) URL.revokeObjectURL(pending.url);
-  }, [pending]);
+  }, [profile?.display_name, profile?.public_tag]);
 
   const say = (ok: boolean, t: string) => setMsg({ ok, t });
   const dirty = !!pending || name.trim() !== (profile?.display_name ?? "") || tag.trim().toUpperCase() !== (profile?.public_tag ?? "");
@@ -159,11 +124,8 @@ export default function SettingsPage() {
   async function choose(f: File | undefined) {
     if (!f) return;
     setMsg(null);
-    if (!TYPES.includes(f.type)) return say(false, "Use a JPEG, PNG or WebP picture.");
-    if (f.size > MAX_BYTES) return say(false, "That picture is larger than 2 MB. Choose a smaller one.");
     try {
-      const blob = await squareBlob(f);
-      setPending({ blob, url: URL.createObjectURL(blob) });
+      setPending(await avatarDataUrl(f));
     } catch (e) {
       say(false, (e as Error).message);
     }
@@ -172,61 +134,37 @@ export default function SettingsPage() {
   const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    setBusy("profile");
+    setBusy(true);
     setMsg(null);
     try {
-      const uid = session!.user.id;
-      let path = profile?.avatar_url ?? null;
-      if (pending) {
-        const next = `${uid}/avatar-${Date.now()}.jpg`;
-        const up = await supabase.storage.from("avatars").upload(next, pending.blob, { contentType: "image/jpeg" });
-        if (up.error) throw up.error;
-        if (path) await supabase.storage.from("avatars").remove([path]);
-        path = next;
-      }
-      const { error } = await supabase
-        .from("profiles")
-        .update({ display_name: name.trim(), public_tag: tag.trim().toUpperCase().slice(0, 4), avatar_url: path })
-        .eq("id", uid);
-      if (error) throw error;
+      await store.updateProfile(profile!.id, {
+        display_name: name.trim(),
+        public_tag: tag.trim().toUpperCase().slice(0, 4),
+        ...(pending ? { avatar_url: pending } : {}),
+      });
       setPending(null);
-      await refreshProfile();
       say(true, "Saved.");
     } catch (err) {
       say(false, (err as Error).message);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
   const removePicture = async () => {
-    if (!profile?.avatar_url) return setPending(null);
-    await supabase.storage.from("avatars").remove([profile.avatar_url]);
-    const { error } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", session!.user.id);
-    if (error) return say(false, error.message);
-    await refreshProfile();
-    say(true, "Picture removed.");
+    try {
+      await store.updateProfile(profile!.id, { avatar_url: null });
+      say(true, "Picture removed.");
+    } catch (err) {
+      say(false, (err as Error).message);
+    }
   };
 
-  const changePw = async (e: FormEvent) => {
-    e.preventDefault();
-    setMsg(null);
-    if (pw.length < 8) return say(false, "Use at least 8 characters.");
-    if (pw !== pw2) return say(false, "The two passwords don't match.");
-    setBusy("password");
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setBusy(null);
-    if (error) return say(false, error.message);
-    setPw("");
-    setPw2("");
-    say(true, "Password changed.");
-  };
-
-  const shown = pending?.url ?? avatar;
+  const shown = pending ?? profile?.avatar_url;
 
   return (
     <div className="space-y-10">
-      <PageHead kicker="Settings" title="Make Margin yours" sub="Profile, look and feel, study goals, reading and security." />
+      <PageHead kicker="Settings" title="Make Margin yours" sub="Profile, look and feel, study goals, reading and account." />
       <div className="grid gap-8 lg:grid-cols-[11rem_1fr] lg:gap-12">
         <div role="tablist" aria-label="Settings sections" aria-orientation="vertical" className="flex gap-1 overflow-x-auto lg:sticky lg:top-8 lg:flex-col lg:self-start">
           {TABS.map((t) => (
@@ -271,7 +209,7 @@ export default function SettingsPage() {
             <input
               ref={pick}
               type="file"
-              accept=".jpg,.jpeg,.png,.webp"
+              accept={AVATAR_ACCEPT}
               className="hidden"
               onChange={(e) => {
                 void choose(e.target.files?.[0]);
@@ -308,8 +246,8 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <Btn type="submit" size="sm" variant="primary" disabled={!dirty} loading={busy === "profile"}>
-              {busy === "profile" ? "Saving" : "Save profile"}
+            <Btn type="submit" size="sm" variant="primary" disabled={!dirty} loading={busy}>
+              {busy ? "Saving" : "Save profile"}
             </Btn>
           </div>
         </form>
@@ -350,36 +288,25 @@ export default function SettingsPage() {
       </>
       )}
 
-      {tab === "security" && (
-      <>
-      <Section title="Password">
-        <form onSubmit={changePw} className="grid max-w-sm gap-3">
-          <PasswordInput name="new-password" autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} />
-          <PasswordInput name="confirm-password" autoComplete="new-password" placeholder="Repeat new password" aria-label="Repeat new password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
-          <div>
-            <Btn type="submit" size="sm" disabled={!pw} loading={busy === "password"}>
-              Update password
-            </Btn>
-          </div>
-        </form>
-      </Section>
-
-      <Section title="Account">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">Signed in as <span className="text-foreground">{session?.user.email}</span></p>
+      {tab === "account" && (
+      <Section title="Account" sub="Profiles live in this browser. Signing out returns you to the profile picker.">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-auto text-sm text-muted-foreground">Studying as <span className="text-foreground">{profile?.display_name}</span></span>
+          {profiles.filter((p) => p.id !== profile?.id).map((p) => (
+            <Btn key={p.id} size="sm" variant="secondary" onClick={() => switchProfile(p.id)}>Switch to {p.display_name}</Btn>
+          ))}
           <Btn
             size="sm"
             variant="secondary"
             onClick={async () => {
-              nav("/login", { replace: true });
               await signOut();
+              nav("/profiles", { replace: true });
             }}
           >
             Sign out
           </Btn>
         </div>
       </Section>
-      </>
       )}
         </div>
       </div>

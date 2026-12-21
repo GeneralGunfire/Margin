@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, FileText, LayoutDashboard, LibraryBig, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, X, type LucideIcon } from "lucide-react";
 import { Wordmark, WordmarkShort } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
-import { useAvatarUrl } from "@/hooks/useAvatarUrl";
 import { cn } from "@/lib/utils";
 import ReadAloud from "@/components/ReadAloud";
 
@@ -18,7 +17,7 @@ const NAV = [
 
 function Avatar() {
   const { profile } = useAuth();
-  const url = useAvatarUrl(profile?.avatar_url);
+  const url = profile?.avatar_url;
   const initials = profile?.public_tag || profile?.display_name?.slice(0, 2).toUpperCase() || "?";
   return (
     <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-[11px] font-semibold text-foreground ring-1 ring-border">
@@ -91,8 +90,8 @@ export default function Layout() {
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
 
   const handleSignOut = async () => {
-    navigate("/login", { replace: true });
     await signOut();
+    navigate("/profiles", { replace: true });
   };
 
   const panel = (collapsed: boolean, mobile = false) => (

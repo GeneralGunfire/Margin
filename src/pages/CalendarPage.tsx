@@ -5,10 +5,11 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
-import { supabase, type EventRow } from "@/lib/supabase";
+import * as store from "@/lib/store";
+import type { EventRow } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { textOn } from "@/lib/utils";
-import { fromInput, toInput, todayKey } from "@/lib/cal";
+import { addDays, dayKey, fromInput, toInput, todayKey } from "@/lib/cal";
 import { relativeDay } from "@/lib/stats";
 import { Btn } from "@/components/ui/btn";
 import { PageHead, SectionHead } from "@/components/page";
@@ -17,6 +18,8 @@ import { Select } from "@/components/ui/select";
 import { Dialog } from "@/components/ui/dialog";
 import { DateTimeField } from "@/components/ui/datetime-field";
 import { Note } from "@/components/ui/note";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 
 const KINDS = [
   { value: "study", label: "Study session" },
@@ -25,7 +28,7 @@ const KINDS = [
   { value: "deadline", label: "Deadline" },
 ] as const;
 
-type Draft = { id?: string; title: string; kind: EventRow["kind"]; subject_id: string; start: string; end: string; notes: string };
+type Draft = { id?: string; title: string; kind: EventRow["kind"]; subject_id: string; start: string; end: string; notes: string; all_day: boolean };
 
 function Labelled({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
@@ -37,7 +40,8 @@ function Labelled({ label, htmlFor, children }: { label: string; htmlFor?: strin
 }
 
 export default function CalendarPage() {
-  const { mySubjects, subjects, session } = useAuth();
+  const { mySubjects, subjects, profile } = useAuth();
+  const pid = profile!.id;
   const [events, setEvents] = useState<EventRow[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -50,17 +54,16 @@ export default function CalendarPage() {
     cal.current?.getApi().changeView(v);
   };
 
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.from("events").select("*").order("starts_at");
-    if (error) setErr(error.message);
-    setEvents((data as EventRow[]) ?? []);
-  }, []);
-  useEffect(() => void load(), [load]);
+  const load = useCallback(async () => setEvents(await store.listEvents(pid)), [pid]);
+  useEffect(() => {
+    void load();
+    return store.subscribe(() => void load());
+  }, [load]);
 
   const color = (id: number | null) => subjects.find((s) => s.id === id)?.color ?? "#a0a0a0";
   const hidden = new Set(subjects.filter((s) => !mySubjects.includes(s)).map((s) => s.id));
 
-  const blank = (day: string): Draft => ({ title: "", kind: "study", subject_id: "", start: `${day.slice(0, 10)}T16:00`, end: "", notes: "" });
+  const blank = (day: string): Draft => ({ title: "", kind: "study", subject_id: "", start: `${day.slice(0, 10)}T16:00`, end: "", notes: "", all_day: false });
   const close = () => {
     setDraft(null);
     setErr(null);
@@ -71,36 +74,45 @@ export default function CalendarPage() {
     if (!draft) return;
     setErr(null);
     if (!draft.title.trim()) return setErr("Give the event a title.");
-    if (draft.end && draft.end <= draft.start) return setErr("The end time must be after the start.");
+    const startDay = draft.start.slice(0, 10);
+    const endDay = draft.end.slice(0, 10);
+    if (draft.all_day ? draft.end && endDay < startDay : draft.end && draft.end <= draft.start)
+      return setErr("The end time must be after the start.");
     setSaving(true);
     const row = {
       title: draft.title.trim(),
       kind: draft.kind,
       subject_id: draft.subject_id ? Number(draft.subject_id) : null,
-      starts_at: fromInput(draft.start),
-      ends_at: draft.end ? fromInput(draft.end) : null,
+      starts_at: fromInput(draft.all_day ? `${startDay}T00:00` : draft.start),
+      ends_at: draft.end ? fromInput(draft.all_day ? `${endDay}T23:59` : draft.end) : null,
+      all_day: draft.all_day,
       notes: draft.notes || null,
     };
-    const { error } = draft.id
-      ? await supabase.from("events").update(row).eq("id", draft.id)
-      : await supabase.from("events").insert({ ...row, user_id: session!.user.id });
-    setSaving(false);
-    if (error) return setErr(error.message);
-    close();
-    void load();
+    try {
+      await store.saveEvent(pid, row, draft.id);
+      close();
+    } catch (error) {
+      setErr((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const del = async () => {
     if (!draft?.id) return;
-    await supabase.from("events").delete().eq("id", draft.id);
-    close();
-    void load();
+    try {
+      await store.deleteEvent(pid, draft.id);
+      close();
+    } catch (error) {
+      setErr((error as Error).message);
+    }
   };
 
   const visible = useMemo(() => events.filter((e) => !e.subject_id || !hidden.has(e.subject_id)), [events, subjects, mySubjects]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = new Date();
   const nextExam = visible.find((e) => (e.kind === "exam" || e.kind === "test") && new Date(e.starts_at) >= now);
-  const upcoming = visible.filter((e) => new Date(e.ends_at ?? e.starts_at) >= now).slice(0, 6);
+  const lastMoment = (e: EventRow) => (e.all_day ? new Date(fromInput(`${dayKey(e.ends_at ?? e.starts_at)}T23:59`)) : new Date(e.ends_at ?? e.starts_at));
+  const upcoming = visible.filter((e) => lastMoment(e) >= now).slice(0, 6);
 
   const edit = (e: EventRow) =>
     setDraft({
@@ -111,6 +123,7 @@ export default function CalendarPage() {
       start: toInput(e.starts_at),
       end: e.ends_at ? toInput(e.ends_at) : "",
       notes: e.notes ?? "",
+      all_day: e.all_day,
     });
 
   return (
@@ -150,8 +163,10 @@ export default function CalendarPage() {
             return {
               id: e.id,
               title: e.title,
-              start: e.starts_at,
-              end: e.ends_at ?? undefined,
+              allDay: e.all_day,
+              start: e.all_day ? dayKey(e.starts_at) : e.starts_at,
+              // FullCalendar treats an all-day end as exclusive.
+              end: e.ends_at ? (e.all_day ? addDays(dayKey(e.ends_at), 1) : e.ends_at) : undefined,
               backgroundColor: c,
               textColor: textOn(c),
             };
@@ -242,11 +257,20 @@ export default function CalendarPage() {
                 />
               </Labelled>
             </div>
+            <Checkbox checked={draft.all_day} onChange={(v) => setDraft({ ...draft, all_day: v })} className="items-center">All day</Checkbox>
             <Labelled label="Starts">
-              <DateTimeField label="Start" value={draft.start} onChange={(v) => setDraft({ ...draft, start: v })} />
+              {draft.all_day ? (
+                <DatePicker aria-label="Start, date" value={draft.start.slice(0, 10)} onChange={(d) => setDraft({ ...draft, start: `${d}T16:00` })} />
+              ) : (
+                <DateTimeField label="Start" value={draft.start} onChange={(v) => setDraft({ ...draft, start: v })} />
+              )}
             </Labelled>
             <Labelled label="Ends (optional)">
-              <DateTimeField label="End" clearable value={draft.end} defaultTime="17:00" onChange={(v) => setDraft({ ...draft, end: v })} />
+              {draft.all_day ? (
+                <DatePicker aria-label="End, date" clearable value={draft.end.slice(0, 10)} onChange={(d) => setDraft({ ...draft, end: d ? `${d}T17:00` : "" })} />
+              ) : (
+                <DateTimeField label="End" clearable value={draft.end} defaultTime="17:00" onChange={(v) => setDraft({ ...draft, end: v })} />
+              )}
             </Labelled>
             <Labelled label="Notes (optional)" htmlFor="ev-notes">
               <Textarea id="ev-notes" rows={2} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Flag } from "lucide-react";
-import { supabase, type EventRow, type Paper } from "@/lib/supabase";
+import * as store from "@/lib/store";
+import type { EventRow, Paper } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { liveLessons as lessons } from "@/lib/content";
 import { useProgress } from "@/hooks/useProgress";
@@ -19,24 +20,19 @@ export default function Dashboard() {
   const [papers, setPapers] = useState<Paper[] | null>(null);
   const [goal] = useWeeklyGoal();
 
+  const pid = profile!.id;
   useEffect(() => {
-    const from = startOfDay();
-    const to = new Date(from);
-    to.setDate(to.getDate() + 60);
-    supabase
-      .from("events")
-      .select("*")
-      .gte("starts_at", from.toISOString())
-      .lt("starts_at", to.toISOString())
-      .order("starts_at")
-      .then(({ data }) => setEvents((data as EventRow[]) ?? []));
-    supabase
-      .from("past_papers")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(3)
-      .then(({ data }) => setPapers((data as Paper[]) ?? []));
-  }, []);
+    const load = async () => {
+      const from = startOfDay();
+      const to = new Date(from);
+      to.setDate(to.getDate() + 60);
+      const all = await store.listEvents(pid);
+      setEvents(all.filter((e) => Date.parse(e.starts_at) >= from.getTime() && Date.parse(e.starts_at) < to.getTime()));
+      setPapers((await store.listPapers()).slice(0, 3));
+    };
+    void load();
+    return store.subscribe(() => void load());
+  }, [pid]);
 
   const subjectOf = (id: number | null) => subjects.find((s) => s.id === id);
   const bySlug = (slug: string) => subjects.find((s) => s.slug === slug);

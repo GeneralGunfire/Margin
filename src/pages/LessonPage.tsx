@@ -11,7 +11,7 @@ import { Quiet } from "@/components/page";
 import { Btn } from "@/components/ui/btn";
 import { LessonMarkdown } from "@/components/lesson/blocks";
 import { cn } from "@/lib/utils";
-import type { Progress } from "@/lib/supabase";
+import type { Progress } from "@/lib/store";
 import { ReaderSettings } from "@/components/lesson/ReaderSettings";
 import { useReaderPrefs } from "@/lib/readerPrefs";
 

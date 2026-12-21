@@ -7,7 +7,7 @@ import { useProgress } from "@/hooks/useProgress";
 import { Loading } from "@/components/ui/loading";
 import { Meter, PageHead, Quiet, Ring, Tile } from "@/components/page";
 import { Btn } from "@/components/ui/btn";
-import type { Progress, Subject } from "@/lib/supabase";
+import type { Progress, Subject } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 /**
