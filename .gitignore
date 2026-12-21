@@ -4,3 +4,5 @@ dist
 *.local
 
 *.tsbuildinfo
+# personal data from the old database: keep out of this public repo
+margin-backup.json
