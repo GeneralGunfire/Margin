@@ -10,6 +10,8 @@ import { Note } from "@/components/ui/note";
 import Splash from "@/components/Splash";
 import AuthShell from "@/components/auth/AuthShell";
 import Field, { fieldClass } from "@/components/auth/Field";
+import DataTools from "@/components/DataTools";
+import LandingStats from "@/components/LandingStats";
 
 /** Choose who is studying, or create a profile. There are no passwords: data stays in this browser. */
 export default function Profiles() {
@@ -85,6 +87,9 @@ export default function Profiles() {
         )}
 
         {error && <Note className="mt-0">{error}</Note>}
+
+        <LandingStats />
+        <DataTools canExport={profiles.length > 0} />
 
         <p className="text-xs text-muted-foreground">
           Everything is saved in this browser only. A private window forgets it when closed, and clearing site data erases it. Export a backup from Settings to keep a copy.
