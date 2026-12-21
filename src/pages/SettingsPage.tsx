@@ -6,6 +6,7 @@ import { ReadingPanel } from "@/components/lesson/ReaderSettings";
 import { cn } from "@/lib/utils";
 import { useWeeklyGoal } from "@/lib/prefs";
 import * as store from "@/lib/store";
+import DataTools from "@/components/DataTools";
 import { AVATAR_ACCEPT, avatarDataUrl } from "@/lib/avatar";
 import { useAuth } from "@/lib/auth";
 import { Btn } from "@/components/ui/btn";
@@ -30,6 +31,7 @@ const TABS = [
   { id: "appearance", label: "Appearance" },
   { id: "study", label: "Study" },
   { id: "reading", label: "Reading" },
+  { id: "data", label: "Data" },
   { id: "account", label: "Account" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -286,6 +288,12 @@ export default function SettingsPage() {
       </Section>
 
       </>
+      )}
+
+      {tab === "data" && (
+      <Section title="Your data" sub="Everything is saved in this browser only, and clearing site data erases it. Export a backup now and then. Import old data reads margin-backup.json and can be run again safely.">
+        <DataTools />
+      </Section>
       )}
 
       {tab === "account" && (
