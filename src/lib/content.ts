@@ -1,6 +1,6 @@
 /**
  * Lesson content loader. Lessons are Markdown files in /content/<subject>/<topic>/<lesson>.md
- * and are bundled at build time. The database only stores an index (run `npm run sync-content`).
+ * and are bundled at build time. `npm run sync-content` refreshes the index in src/data/curriculum.json.
  */
 export type Lesson = {
   id: string; // "<subject>/<topic>/<lesson>"

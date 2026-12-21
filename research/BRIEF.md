@@ -4,7 +4,7 @@ Save this file in the repo as `research/BRIEF.md` and read it fully before start
 
 ## 0. Ground rules
 
-- Research and organise only. Do NOT change the UI, pages, components, styles, routes, database, Supabase setup or content loader. Do not put anything into `content/`. Everything goes in `research/`.
+- Research and organise only. Do NOT change the UI, pages, components, styles, routes, database, backend setup or content loader. Do not put anything into `content/`. Everything goes in `research/`.
 - The user is asleep and will not answer questions. Make the most reasonable choice, write it down in `research/ASSUMPTIONS.md`, and keep going. Only leave alone anything that can't be undone.
 - This run should take many hours. Do not finish early. When a pass is complete, start the next one. If you run out of subjects to deepen, start a verification pass over your own work. Stop only when all passes below are complete or you truly run out of budget.
 - Work on the branch `research-content`. Never touch `main`. Commit after every subject per pass with a clear message. Never commit secrets.

@@ -1,6 +1,6 @@
 # Margin
 
-A private study site for two people covering the South African CAPS **Grade 11** syllabus for 2027. It has a lesson library (written as Markdown files in this repo), a calendar, a shared past-papers store, and per-person progress tracking. There are exactly two accounts, both created by hand in Supabase. There is no sign-up.
+A private study site for two people covering the South African CAPS **Grade 11** syllabus for 2027. It has a lesson library (written as Markdown files in this repo), a calendar, a shared past-papers store, and per-person progress tracking. It runs entirely in the browser with up to two local profiles. There are no accounts, passwords or server.
 
 Current progress, known issues and next steps are in [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
@@ -8,9 +8,9 @@ Current progress, known issues and next steps are in [docs/PROJECT_STATUS.md](do
 
 - **App:** React 19, Vite 8, TypeScript, React Router 7, Tailwind CSS v4 (Modern Minimal theme), Geist font
 - **UI building blocks:** hand-written shadcn-style components (Radix Slot, class-variance-authority), an animated collapsible sidebar, custom select, date, time, dialog and popover components (built on `motion`)
-- **Backend:** Supabase (email and password auth, Postgres with row-level security, private storage buckets). The browser only ever uses the public anon key.
+- **Storage:** localStorage for records, IndexedDB for paper PDFs (see Your data)
 - **Maths:** KaTeX via `remark-math` and `rehype-katex`. **Calendar:** FullCalendar v6. **Charts:** Recharts.
-- **Lessons:** Markdown files in `content/`, bundled at build time (not stored in the database)
+- **Lessons:** Markdown files in `content/`, bundled at build time
 
 ## Run it
 
@@ -23,38 +23,38 @@ npm run preview    # serve the production build
 
 On Windows you can start it from PowerShell or Git Bash. The project path may be spelled `C:\...` or `c:\...` depending on the shell. `vite.config.ts` uses one canonical spelling so both work (see Known issues in the status doc).
 
-## Supabase setup (once)
+## Your data
 
-1. Create a Supabase project.
-2. **Authentication > Sign In / Providers > Email:** turn **off** "Allow new users to sign up".
-3. **SQL Editor:** run [supabase/schema.sql](supabase/schema.sql) **before creating any users**. It creates the tables, row-level security, the two private storage buckets (`avatars`, `papers`), the profile trigger and the subject seed data. The trigger also refuses a third account.
-4. **Authentication > Users > Add user** (tick "Auto confirm"): create the two users. If you created users before running the script, run the backfill block described in the status doc.
-5. Run `npm run sync-content`, then paste [supabase/content-sync.sql](supabase/content-sync.sql) into the SQL editor. (`content-sync-compact.sql` is the same data in a shorter form.) Repeat whenever lessons are added or renamed. Progress rows point at this lesson index.
-6. Copy `.env.example` to `.env.local` and fill in:
-   ```
-   VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key
-   ```
-   Use the **anon / publishable** key from Project Settings > API. Never put the service-role key in this app. `.env.local` is git-ignored.
+Everything lives in the browser that runs Margin. Nothing syncs between devices or browsers, clearing site data erases it, and a private window forgets it when closed. **Settings > Data** has:
+
+- **Export data:** one JSON file with both profiles and the uploaded PDFs.
+- **Import data:** replaces everything with a file made by Export data.
+- **Import old data:** one-time import of `margin-backup.json` from the old database. Safe to run again.
+
+The layout is `margin:v1:profiles`, `margin:v1:activeProfile`, `margin:v1:papersMeta` and `margin:v1:<profileId>:progress|events|userSubjects`. All access goes through `src/lib/store/`.
+
+```
+npm test           # store, stats and backup tests
+```
 
 ## Folder structure
 
 ```
 src/
-  pages/        Login, ForgotPassword, ResetPassword, Dashboard, CalendarPage, Library (3 levels), LessonPage, PastPapers, SettingsPage
+  pages/        Profiles, Dashboard, CalendarPage, Library (3 levels), LessonPage, PastPapers, SettingsPage
   components/
     ui/         buttons (Btn), inputs, select, dialog, popover, date/time pickers, checkbox, file field, loading skeletons, animated sidebar
-    auth/       sign-in layout and fields
+    auth/       profile picker layout and fields
     lesson/     lesson renderer (steps, rules, questions, definitions, diagrams) and the "Find a video" row
     diagram/    SVG diagram toolkit used by lessons
     Layout.tsx  app shell (sidebar and top bar), page.tsx (page header, stat, module, ring, meter)
-  lib/          supabase client, auth, content loader, styles (shared class strings), prefs, stats, date helpers
-  hooks/        useProgress, useAvatarUrl
+  lib/          store (all data access), auth (active profile), content loader, styles (shared class strings), prefs, stats, date helpers
+  hooks/        useProgress
 content/        lesson Markdown files:  content/<subject>/<topic>/<lesson>.md
 public/         static files, including public/content-images/ for lesson images
 research/       curriculum research notes (not part of the app): see below
-supabase/       schema.sql (run once), content-sync.sql (lesson index, regenerate when content changes)
-scripts/        sync-content.mjs (builds the SQL and validates youtube_query phrases)
+data/           src/data/curriculum.json: subjects, topics and lessons index
+scripts/        sync-content.mjs (builds the curriculum index and validates youtube_query phrases)
 docs/           PROJECT_STATUS.md
 ```
 
@@ -104,7 +104,7 @@ pages: ["Textbook p. 40-52"]
 - A blockquote starting `> **What you'll learn:**` renders as a callout
 - KaTeX: `$inline$` and `$$display$$`; GitHub tables; images from `public/content-images/`
 
-**Syncing.** `npm run sync-content` reads `content/` and writes `supabase/content-sync.sql` (topics and lessons). Paste it into the Supabase SQL editor after adding or renaming lessons. `npm run check-content` validates without writing.
+**Syncing.** `npm run sync-content` reads `content/` and refreshes the topics and lessons in `src/data/curriculum.json`. Run it after adding or renaming lessons and commit the result. `npm run check-content` validates without writing.
 
 ### Find a video (`youtube_query`)
 
@@ -139,4 +139,4 @@ Rules for writing a phrase:
 
 ## Deploy
 
-Any static host (Vercel, Netlify, Cloudflare Pages): build command `npm run build`, output `dist`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Add a rewrite of all paths to `/index.html` (single-page app routing). Add the deployed URL under Supabase **Auth > URL Configuration** so password-reset links work. Lessons are bundled at build time, so redeploy after content changes.
+Any static host (Vercel, Netlify, Cloudflare Pages): build command `npm run build`, output `dist`, no environment variables. Add a rewrite of all paths to `/index.html` (single-page app routing). Saved data is tied to the site's address, so moving to another domain starts empty (export first). Lessons are bundled at build time, so redeploy after content changes.

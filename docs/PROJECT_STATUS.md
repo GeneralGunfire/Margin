@@ -6,7 +6,7 @@ Snapshot after merging all work into `main`. See [README.md](../README.md) for h
 
 - **Branch:** everything lives on `main`. The branches `research-content`, `content-pure-maths-first-lesson`, `physics-first-lesson` and `feature-video-search` are all fully merged into it and were kept.
 - **History note:** `main` did not exist before this merge. It was created at the point where the research branch and the app branches diverged, then `research-content` and `feature-video-search` were merged in that order. `physics-first-lesson` had no commits of its own (it pointed at the same commit as the Maths branch), so merging it changed nothing. The first Physics lesson was committed on `feature-video-search`.
-- **Build:** `npm run build` passes (3036 modules). A crawl of the production build (105 pages: every route, topic and lesson) found no errors, against a mock backend.
+- **Build:** `npm run build` passes (3036 modules). A crawl of the production build (105 pages: every route, topic and lesson) found no errors.
 
 ## What is done
 
@@ -14,15 +14,15 @@ Snapshot after merging all work into `main`. See [README.md](../README.md) for h
 
 | Area | State |
 | --- | --- |
-| Auth | Email and password sign-in against Supabase. No sign-up. "Keep me signed in", forgot-password email, reset-password page, session-expiry message, protected routes, return to the page you came from. `/` redirects to `/login` (there is no landing page). |
+| Profiles | Up to two local profiles with a picker, no passwords. Protected routes need an active profile. The picker shows each profile's lessons done, streak and subject progress. |
 | Layout | Collapsible animated sidebar (Dashboard, Calendar, Library, Past Papers, Settings, Sign out), top bar with page title, mobile drawer. Dark mode only. |
 | Dashboard | Greeting, stat row, 12-week activity chart, 5-week heatmap, weekly goal ring, up next, progress by subject, next exam countdown, today and coming up, flagged lessons, recent papers, this-week strip. |
 | Calendar | Month and week views, add and edit events (exam, test, study, deadline) in a dialog with custom date and time pickers, side panel with upcoming events, monthly counts and a subject legend. Private to each user. |
 | Library | Three levels: subjects overview (search, filters, continue bar), subject page (part, term, topic rows, overview sidebar), topic page (sub-topic groups of lesson rows). Stub lessons show as "Coming soon". |
 | Lesson page | Rendered Markdown with KaTeX, step-by-step worked examples, rules, definitions, questions, diagrams. Done and flag-as-struggling toggles with an optional note, reading-progress bar, on-this-page contents with scroll highlighting, previous and next lesson (also left and right arrow keys), and a "Find a video" search-phrase row. |
-| Past Papers | Upload PDFs (private bucket, signed URLs), view, download, filter by subject, year, term and type, search, shows who uploaded. |
-| Settings | Display name, public tag, profile picture (cropped square in the browser), subject checklist (unticked subjects disappear from Library, Past Papers filters and Calendar), weekly goal, change password, sign out. |
-| Database | `supabase/schema.sql`: tables, row-level security on every table, private `avatars` and `papers` buckets, profile trigger (also refuses a third account), seed subjects. |
+| Past Papers | Upload PDFs (kept in this browser), view, download, filter by subject, year, term and type, search, shows who uploaded. |
+| Settings | Display name, public tag, profile picture (cropped square in the browser), subject checklist (unticked subjects disappear from Library, Past Papers filters and Calendar), weekly goal, export and import data, switch profile, sign out. |
+| Storage | `src/lib/store/`: localStorage for records, IndexedDB for PDFs, export and import. |
 
 ### Content
 
@@ -57,12 +57,9 @@ Snapshot after merging all work into `main`. See [README.md](../README.md) for h
 1. **Write the next lessons.** Pure Maths Term 2 (Euclidean geometry first, then analytical geometry and functions), then Terms 3 and 4. Physical Sciences: the rest of Vectors in two dimensions, then the other planned topics.
 2. **Start the other subjects.** The research is ready for most of them (see below). AP Maths is blocked on the IEB outline.
 3. **Real interactive graphics.** `content/NEEDS_INTERACTIVE.md` lists the candidates (draggable vectors, parameter sliders, unit circle, circle geometry). Today only a placeholder exists.
-4. **Test progress saving against the real Supabase project** (see verification gaps).
-5. **Decide what to do with the old landing aggregate.** The landing page was removed, but `landing_stats()` in the schema is still granted to `anon`. Either drop the function or build the page it served.
-6. **Code-split the bundle.** The production build is one JavaScript file of about 2 MB (a Vite size warning).
-7. **Decide on the placeholders on the login page.** "Continue with Google" and "Create Account" are inert: they only show a message. Remove them or wire them up.
-8. **Tests.** There are no automated tests (`npm test` is a placeholder). The checks so far were manual browser runs.
-9. **Light mode.** The theme is dark-only. The light tokens are still in `src/index.css` but nothing switches to them.
+4. **Run Import old data** with `margin-backup.json`.
+5. **Code-split the bundle.** The production build is one JavaScript file of about 2 MB (a Vite size warning).
+6. **Tests** cover the store, stats and backup only, not the screens.
 
 ## Research
 
@@ -98,23 +95,11 @@ Snapshot after merging all work into `main`. See [README.md](../README.md) for h
 
 - **Production crash when the project path has a lowercase drive letter (fixed).** Building or previewing from Git Bash (`c:\...`) instead of PowerShell (`C:\...`) bundled 13 duplicate modules, including a second copy of React, and every page failed with `Cannot read properties of null (reading 'useState')` (a blank page). Cause: Vite's root came from the shell's working directory while the `@` alias came from the config file path, and the two spelled the drive letter differently. Fix: `vite.config.ts` now uses one canonical (real) path for both. After the fix the lowercase build is byte-identical to the uppercase one and a 105-page crawl of the production build passes. `npm run dev` also works from both spellings. If the blank page ever returns, check for `Invalid hook call` or `reading 'useState'` first.
 - **First `npm run dev` start is slow** (over 30 seconds on a cold start) while Vite pre-bundles the large dependencies. Later starts are quick.
-- **`sync-content` also indexes stub lessons.** `content-sync.sql` currently inserts all 79 lessons, including the 49 stubs, into the `lessons` table. The app ignores stubs for totals, but any database totals (such as `landing_stats()`) will count them.
-- **`supabase/content-sync-compact.sql`** is a shorter version of the same index that is committed next to the real one. It is not generated by `npm run sync-content`, so it can go out of date. Regenerate or delete it.
+- **`sync-content` also indexes stub lessons**, so the picker's totals would count them (there are none today).
 - **`filestructure.txt`** is a directory listing regenerated by a tool outside the repo, so it often shows as modified. It is not part of the app.
 - **Vite prints a "native config" warning** on every build (`VITE_CONFIG_NATIVE_IGNORE_WARNING`). It is harmless.
-- **Users created before `schema.sql` was run have no profile.** Run this once to fix them (safe to repeat):
-  ```sql
-  insert into public.profiles (id, display_name, public_tag)
-  select id, split_part(email,'@',1), upper(left(split_part(email,'@',1),2)) from auth.users
-  on conflict (id) do nothing;
-  insert into public.user_subjects (user_id, subject_id)
-  select u.id, s.id from auth.users u cross join public.subjects s on conflict do nothing;
-  ```
 
 ## Verification gaps (what has not been proven)
 
-- **Progress saving has only been tested against a mock backend.** Marking lessons done, flagging them and the notes were exercised in a browser run with a mocked Supabase API. They have not been verified end to end against the real project (row-level security on `lesson_progress`, the foreign key to the lesson index, and the dashboard numbers that depend on it).
-- **The production preview crash** (above) was reproduced and fixed, but only against the mock backend. A production build against the real Supabase project has not been crawled.
-- **Not tested on a real phone.** Phone layouts were checked with browser emulation at 390px wide (no sideways scroll, tap target sizes, wrapping). Clipboard copy on the "Find a video" row was tested in desktop Chromium, including the no-clipboard fallback, but not on iOS Safari.
-- **Supabase features not verified live by this review:** password-reset emails, avatar and paper uploads, signed URLs. Sign-in against the real project has been confirmed by the owner.
-- **No automated tests** exist; everything above was checked by hand.
+- **Not tested on a real phone, iOS Safari or Firefox.**
+- **The old-data import** has only been tested against a made-up file in the expected shape.

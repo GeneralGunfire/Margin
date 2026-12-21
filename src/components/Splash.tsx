@@ -1,4 +1,4 @@
-/** Full-screen loader shown while the session is being checked. Fades in after a beat so quick loads don't flash. */
+/** Full-screen loader shown while the profile and page load. Fades in after a beat so quick loads don't flash. */
 export default function Splash() {
   return (
     <div role="status" aria-live="polite" className="splash grid min-h-screen place-items-center bg-background text-foreground">
